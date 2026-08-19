@@ -1,0 +1,59 @@
+{% import 'macro/badge.html' as badge %}
+
+{% if config_error %}
+  <div class="alert alert-warning" role="alert"><i class="ri-error-warning-line"></i> {{ config_error }}.</div>
+{% elif error %}
+  <div class="alert alert-danger" role="alert"><i class="ri-error-warning-line"></i> {{ error }}.</div>
+{% elif results is none %}
+  {# No query submitted yet - nothing to show #}
+{% elif results | length == 0 %}
+  <div class="alert alert-secondary" role="alert"><i class="ri-search-line"></i> No sets found for &laquo;{{ q }}&raquo;.</div>
+{% else %}
+  <div class="row row-cols-1 row-cols-md-2 g-2">
+    {% for result in results %}
+      <div class="col">
+        <div class="card h-100 rebrickable-search-result" role="button"
+          data-rebrickable-search-pick
+          data-set="{{ result.set_num }}"
+          {% if mode == 'add' and result.already_owned > 0 %}
+            data-warn="You already own {{ result.already_owned }} cop{{ 'y' if result.already_owned == 1 else 'ies' }} of this set. Add another anyway?"
+          {% elif mode == 'wish' and result.already_wished %}
+            data-warn="This set is already on your wishlist. Add it again anyway?"
+          {% endif %}
+        >
+          <div class="row g-0">
+            <div class="col-4">
+              <img src="{{ result.set_img_url or config['REBRICKABLE_IMAGE_NIL'] }}" class="img-fluid rounded-start" alt="{{ result.name }}" loading="lazy">
+            </div>
+            <div class="col-8">
+              <div class="card-body py-2">
+                <h6 class="card-title mb-1">{{ result.name }}</h6>
+                <p class="card-text mb-1">
+                  {{ badge.identifier(result.set_num, icon='hashtag') }}
+                  {{ badge.badge(check=result.year, text=result.year, color='light border', icon='calendar-line') }}
+                  {{ badge.badge(check=result.num_parts, text=result.num_parts ~ ' parts', color='light border', icon='shapes-line') }}
+                </p>
+                {% if mode == 'add' and result.already_owned > 0 %}
+                  <span class="badge text-bg-warning fw-normal"><i class="ri-error-warning-line"></i> You own {{ result.already_owned }}</span>
+                {% elif mode == 'wish' and result.already_wished %}
+                  <span class="badge text-bg-warning fw-normal"><i class="ri-error-warning-line"></i> Already on wishlist</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% if total_pages > 1 %}
+    <nav class="d-flex justify-content-between align-items-center mt-2" aria-label="Search results pages">
+      <button type="button" class="btn btn-sm btn-outline-secondary" {% if not has_prev %}disabled{% endif %} data-rebrickable-search-page="{{ page - 1 }}">
+        <i class="ri-arrow-left-line"></i> Previous
+      </button>
+      <span class="text-muted small">Page {{ page }} of {{ total_pages }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" {% if not has_next %}disabled{% endif %} data-rebrickable-search-page="{{ page + 1 }}">
+        Next <i class="ri-arrow-right-line"></i>
+      </button>
+    </nav>
+  {% endif %}
+{% endif %}

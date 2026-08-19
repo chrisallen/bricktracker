@@ -33,6 +33,11 @@
           <h5 class="mb-0"><i class="ri-add-circle-line"></i> {% if not bulk %}Add a set{% else %}Bulk add sets{% endif %}</h5>
         </div>
         <div class="card-body">
+          {% if not bulk %}
+            {% with id='add', mode='add', target='add-set' %}
+              {% include 'macro/rebrickable_search.html' %}
+            {% endwith %}
+          {% endif %}
           <div id="add-fail" class="alert alert-danger d-none" role="alert"></div>
           {% if not bulk %}
             <div id="add-complete" class="alert alert-success d-none" role="alert"></div>

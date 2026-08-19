@@ -690,6 +690,18 @@ class BrickSetList(BrickRecordList[BrickSet]):
 
         return self
 
+    # Count how many owned copies exist for a given set number
+    @staticmethod
+    def count_by_set(set: str, /) -> int:
+        from .sql import BrickSQL
+
+        result = BrickSQL().fetchone(
+            'set/count_by_set',
+            parameters={'set': set},
+        )
+
+        return result['count'] if result else 0
+
     # Base set list
     def list(
         self,

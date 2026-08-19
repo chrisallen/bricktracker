@@ -1,0 +1,12 @@
+<div class="card mb-3" data-rebrickable-search data-target-input="{{ target }}" data-mode="{{ mode }}">
+  <div class="card-body">
+    <label class="form-label" for="rebrickable-search-{{ id }}-input">Search by name</label>
+    <div class="input-group">
+      <div class="input-group-text"><i class="ri-search-line"></i></div>
+      <input type="text" class="form-control" id="rebrickable-search-{{ id }}-input" data-rebrickable-search-input placeholder="Millennium Falcon, Eiffel Tower, ..." autocomplete="off">
+      <button type="button" class="btn btn-primary" id="rebrickable-search-{{ id }}-button" data-rebrickable-search-button><i class="ri-search-line"></i> Search</button>
+    </div>
+    <div class="form-text">Search Rebrickable by set name, then pick a result below to fill in the set number.</div>
+    <div id="rebrickable-search-{{ id }}-results" data-rebrickable-search-results class="mt-2"></div>
+  </div>
+</div>

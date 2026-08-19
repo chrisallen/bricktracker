@@ -7,6 +7,9 @@
   {% if g.login.is_authenticated() %}
   <div class="pb-2 px-2 border-bottom">
     {% if error %}<div class="alert alert-danger" role="alert"><strong>Error:</strong> {{ error }}.</div>{% endif %}
+    {% with id='wish', mode='wish', target='set' %}
+      {% include 'macro/rebrickable_search.html' %}
+    {% endwith %}
     <form action="{{ url_for('wish.add') }}" method="post" class="row row-cols-lg-auto g-1 justify-content-center align-items-center">
       <div class="col-12">
         <label class="visually-hidden" for="number">Set number</label>

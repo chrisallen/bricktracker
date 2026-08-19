@@ -1,0 +1,81 @@
+// Name/keyword search for Rebrickable sets, shared by the Add Set and
+// Wishlist pages. Picking a result only fills the existing set-number
+// input - it never auto-submits - so each page's own Add flow (Socket.IO
+// for Add Set, a plain form POST for Wishlist) stays untouched.
+(() => {
+    class BrickRebrickableSearch {
+        constructor(container) {
+            this.container = container;
+            this.targetInput = document.getElementById(container.dataset.targetInput);
+            this.mode = container.dataset.mode;
+            this.input = container.querySelector('[data-rebrickable-search-input]');
+            this.button = container.querySelector('[data-rebrickable-search-button]');
+            this.results = container.querySelector('[data-rebrickable-search-results]');
+
+            if (!this.targetInput || !this.input || !this.button || !this.results) {
+                return;
+            }
+
+            this.button.addEventListener('click', () => this.search(1));
+
+            this.input.addEventListener('keyup', (e) => {
+                if (e.key === 'Enter') {
+                    this.search(1);
+                }
+            });
+
+            // Delegated so it survives the innerHTML swap on every search/page change
+            this.results.addEventListener('click', (e) => this.handleResultsClick(e));
+        }
+
+        async search(page) {
+            const q = this.input.value.trim();
+
+            if (q === '') {
+                this.results.innerHTML = '';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/rebrickable/search-sets?q=${encodeURIComponent(q)}&page=${page}&mode=${encodeURIComponent(this.mode)}`);
+                if (!response.ok) {
+                    throw new Error(`Response status: ${response.status}`);
+                }
+                this.results.innerHTML = await response.text();
+            } catch (error) {
+                console.log(error.message);
+                this.results.innerHTML = '<div class="alert alert-danger" role="alert"><i class="ri-alert-line"></i> Could not load search results. Try again.</div>';
+            }
+        }
+
+        handleResultsClick(e) {
+            const pageButton = e.target.closest('[data-rebrickable-search-page]');
+            if (pageButton) {
+                if (!pageButton.disabled) {
+                    this.search(parseInt(pageButton.dataset.rebrickableSearchPage, 10));
+                }
+                return;
+            }
+
+            const card = e.target.closest('[data-rebrickable-search-pick]');
+            if (!card) {
+                return;
+            }
+
+            const warn = card.dataset.warn;
+            if (warn && !window.confirm(warn)) {
+                return;
+            }
+
+            this.targetInput.value = card.dataset.set;
+            this.targetInput.scrollIntoView({ block: 'center' });
+            this.targetInput.focus();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-rebrickable-search]').forEach((container) => {
+            new BrickRebrickableSearch(container);
+        });
+    });
+})();
