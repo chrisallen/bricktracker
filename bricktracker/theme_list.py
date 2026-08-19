@@ -56,9 +56,25 @@ class BrickThemeList(object):
                 BrickThemeList.size = None
                 BrickThemeList.mtime = None
 
-    # All themes, sorted by name (for a full-catalog theme picker)
-    def sorted_list(self, /) -> list[BrickTheme]:
-        return sorted(self.themes.values(), key=lambda theme: theme.name)
+    # All themes for a full-catalog theme picker, as (id, label) pairs sorted
+    # by label. Several distinct themes can share the exact same name (e.g.
+    # Rebrickable has four separate "Star Wars" themes, nested under Technic,
+    # Advent, Mindstorms, and top-level respectively) so the label includes
+    # the parent theme's name to disambiguate.
+    def sorted_list(self, /) -> list[tuple[int, str]]:
+        def label(theme: BrickTheme) -> str:
+            if theme.parent is not None and theme.parent in self.themes:
+                return '{name} ({parent})'.format(
+                    name=theme.name,
+                    parent=self.themes[theme.parent].name,
+                )
+
+            return theme.name
+
+        return sorted(
+            ((theme.id, label(theme)) for theme in self.themes.values()),
+            key=lambda entry: entry[1],
+        )
 
     # Get a theme
     def get(self, id: int, /) -> BrickTheme:

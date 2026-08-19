@@ -10,6 +10,7 @@
             this.mode = container.dataset.mode;
             this.input = container.querySelector('[data-rebrickable-search-input]');
             this.theme = container.querySelector('[data-rebrickable-search-theme]');
+            this.year = container.querySelector('[data-rebrickable-search-year]');
             this.button = container.querySelector('[data-rebrickable-search-button]');
             this.results = container.querySelector('[data-rebrickable-search-results]');
 
@@ -35,6 +36,10 @@
                 this.theme.addEventListener('change', () => this.search(1));
             }
 
+            if (this.year) {
+                this.year.addEventListener('change', () => this.search(1));
+            }
+
             // Delegated so it survives the innerHTML swap on every search/page change
             this.results.addEventListener('click', (e) => this.handleResultsClick(e));
         }
@@ -42,14 +47,15 @@
         async search(page) {
             const q = this.input.value.trim();
             const themeId = this.theme ? this.theme.value : '';
+            const year = this.year ? this.year.value : '';
 
-            if (q === '' && themeId === '') {
+            if (q === '' && themeId === '' && year === '') {
                 this.results.innerHTML = '';
                 return;
             }
 
             try {
-                const response = await fetch(`/rebrickable/search-sets?q=${encodeURIComponent(q)}&theme_id=${encodeURIComponent(themeId)}&page=${page}&mode=${encodeURIComponent(this.mode)}`);
+                const response = await fetch(`/rebrickable/search-sets?q=${encodeURIComponent(q)}&theme_id=${encodeURIComponent(themeId)}&year=${encodeURIComponent(year)}&page=${page}&mode=${encodeURIComponent(this.mode)}`);
                 if (!response.ok) {
                     throw new Error(`Response status: ${response.status}`);
                 }

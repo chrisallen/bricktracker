@@ -3,6 +3,7 @@ from flask_login import login_required
 
 from ..configuration_list import BrickConfigurationList
 from .exceptions import exception_handler
+from ..rebrickable_search import year_options
 from ..set_list import set_metadata_lists
 from ..set_status_list import BrickSetStatusList
 from ..socket import MESSAGES
@@ -25,6 +26,7 @@ def add() -> str:
         messages=MESSAGES,
         brickset_statuses=BrickSetStatusList.list(all=True),
         themes=BrickThemeList().sorted_list(),
+        years=year_options(),
         **set_metadata_lists()
     )
 

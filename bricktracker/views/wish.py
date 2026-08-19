@@ -10,6 +10,7 @@ from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
 from .exceptions import exception_handler
+from ..rebrickable_search import year_options
 from ..retired_list import BrickRetiredList
 from ..sidecar_set import retirement_dates
 from ..theme_list import BrickThemeList
@@ -38,6 +39,7 @@ def list() -> str:
         error=request.args.get('error'),
         owners=BrickWishOwnerList.list(),
         themes=BrickThemeList().sorted_list(),
+        years=year_options(),
     )
 
 

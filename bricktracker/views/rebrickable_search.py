@@ -27,6 +27,7 @@ def search() -> str:
     q = request.args.get('q', '').strip()
     mode = request.args.get('mode', 'add')
     theme_id_raw = request.args.get('theme_id', '').strip()
+    year_raw = request.args.get('year', '').strip()
 
     try:
         page = max(int(request.args.get('page', 1)), 1)
@@ -38,7 +39,12 @@ def search() -> str:
     except ValueError:
         theme_id = None
 
-    if q == '' and theme_id is None:
+    try:
+        year = int(year_raw) if year_raw != '' else None
+    except ValueError:
+        year = None
+
+    if q == '' and theme_id is None and year is None:
         return render_template(
             'rebrickable/search_results.html',
             q=q,
@@ -57,7 +63,7 @@ def search() -> str:
         )
 
     try:
-        data = search_sets(q, page, theme_id=theme_id)
+        data = search_sets(q, page, theme_id=theme_id, year=year)
     except (NotFoundException, ErrorException) as e:
         return render_template(
             'rebrickable/search_results.html',

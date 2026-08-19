@@ -8,14 +8,23 @@
         <label class="visually-hidden" for="rebrickable-search-{{ id }}-theme">Theme</label>
         <select class="form-select flex-grow-0 w-auto" id="rebrickable-search-{{ id }}-theme" data-rebrickable-search-theme>
           <option value="">All themes</option>
-          {% for theme in themes %}
-            <option value="{{ theme.id }}">{{ theme.name }}</option>
+          {% for theme_id, theme_label in themes %}
+            <option value="{{ theme_id }}">{{ theme_label }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      {% if years %}
+        <label class="visually-hidden" for="rebrickable-search-{{ id }}-year">Year</label>
+        <select class="form-select flex-grow-0 w-auto" id="rebrickable-search-{{ id }}-year" data-rebrickable-search-year>
+          <option value="">All years</option>
+          {% for year in years %}
+            <option value="{{ year }}">{{ year }}</option>
           {% endfor %}
         </select>
       {% endif %}
       <button type="button" class="btn btn-primary" id="rebrickable-search-{{ id }}-button" data-rebrickable-search-button><i class="ri-search-line"></i> Search</button>
     </div>
-    <div class="form-text">Search Rebrickable by set name and/or theme, then pick a result below to fill in the set number.</div>
+    <div class="form-text">Search Rebrickable by set name, theme and/or year, then pick a result below to fill in the set number.</div>
     <div id="rebrickable-search-{{ id }}-results" data-rebrickable-search-results class="mt-2"></div>
   </div>
 </div>
