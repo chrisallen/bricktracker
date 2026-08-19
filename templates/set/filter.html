@@ -172,6 +172,13 @@
         data-filter-range="year" data-filter-bound="max" value="{{ current_year_max_filter if current_year_max_filter is not none else '' }}">
     </div>
   </div>
+  {% if brickset_owners | length and current_user.is_authenticated and current_user.fields.owner_id %}
+    <div class="col-12 col-lg-auto">
+      <button id="grid-filter-my-sets" class="btn btn-outline-primary w-100" type="button" title="Show only my sets" data-owner="owner-{{ current_user.fields.owner_id | replace('_', '-') }}">
+        <i class="ri-user-line"></i> <span class="d-none d-md-inline">My Sets</span>
+      </button>
+    </div>
+  {% endif %}
   <div class="col-12 col-lg-auto">
     <button id="grid-filter-clear" class="btn btn-outline-danger w-100" type="button" title="Clear all filters">
       <i class="ri-filter-off-line"></i> <span class="d-none d-md-inline">Clear</span>

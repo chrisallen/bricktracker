@@ -127,7 +127,7 @@
                   {% for owner in brickset_owners %}
                     {% with id=owner.as_dataset() %}
                       <div class="form-check">
-                        <input class="form-check-input" type="checkbox" value="{{ owner.fields.id }}" id="part-{{ id }}" autocomplete="off">
+                        <input class="form-check-input" type="checkbox" value="{{ owner.fields.id }}" id="part-{{ id }}" autocomplete="off"{% if current_user.is_authenticated and owner.fields.id == current_user.fields.owner_id %} checked{% endif %}>
                         <label class="form-check-label" for="part-{{ id }}">{{ owner.fields.name }}</label>
                       </div>
                     {% endwith %}

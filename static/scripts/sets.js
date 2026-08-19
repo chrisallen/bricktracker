@@ -25,6 +25,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // Initialize clear filters button
   initializeClearFiltersButton();
 
+  // Initialize "My Sets" quick filter button
+  initializeMySetsButton();
+
   if (searchInput && searchClear) {
     if (isPaginationMode()) {
       // PAGINATION MODE - Server-side search
@@ -780,6 +783,33 @@ function triggerGridRefresh() {
       }
     }
   }
+}
+
+// Initialize "My Sets" quick filter button: applies the current user's own
+// owner filter, reusing the existing owner filter rather than new plumbing.
+function initializeMySetsButton() {
+  const mySetsButton = document.getElementById('grid-filter-my-sets');
+  if (!mySetsButton) return;
+
+  const ownerValue = mySetsButton.dataset.owner;
+
+  mySetsButton.addEventListener('click', () => {
+    if (isPaginationMode()) {
+      // SERVER-SIDE PAGINATION MODE: redirect with the owner param set
+      const currentUrl = new URL(window.location);
+      currentUrl.searchParams.set('owner', ownerValue);
+      currentUrl.searchParams.delete('page');
+      window.location.href = currentUrl.toString();
+    } else {
+      // CLIENT-SIDE MODE: set the existing owner dropdown and re-filter
+      const ownerDropdown = document.getElementById('grid-owner');
+      if (ownerDropdown) {
+        ownerDropdown.value = ownerValue;
+        ownerDropdown.dispatchEvent(new Event('change'));
+      }
+      triggerGridRefresh();
+    }
+  });
 }
 
 // Initialize clear filters button functionality

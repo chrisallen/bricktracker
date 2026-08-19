@@ -6,7 +6,7 @@ from flask import (
     request,
     url_for
 )
-from flask_login import login_required
+from flask_login import current_user, login_required
 from werkzeug.wrappers.response import Response
 
 from .auth import require_owner_or_admin
@@ -53,7 +53,7 @@ def add() -> Response:
     set: str = request.form.get('set', '')
 
     if set != '':
-        BrickWishList.add(set)
+        BrickWishList.add(set, owner_id=current_user.fields.owner_id)
 
     return redirect(url_for('wish.list'))
 

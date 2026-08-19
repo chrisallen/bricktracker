@@ -39,9 +39,13 @@ class BrickWishList(BrickRecordList[BrickWish]):
         self.list()
         return self
 
-    # Add a set to the wishlist
+    # Add a set to the wishlist. owner_id, when given, default-tags the
+    # logged-in user's Owner onto it - but only on a genuine new insert,
+    # never onto a wish that already existed (it may already carry someone
+    # else's tags). Still fully overridable afterward via the existing
+    # per-item owner toggle.
     @staticmethod
-    def add(set: str, /) -> None:
+    def add(set: str, /, *, owner_id: str | None = None) -> None:
         try:
             set = parse_set(set)
             BrickWish().select_specific(set)
@@ -61,3 +65,8 @@ class BrickWishList(BrickRecordList[BrickWish]):
 
             if not current_app.config['USE_REMOTE_IMAGES']:
                 RebrickableImage(brickwish).download()
+
+            if owner_id is not None:
+                BrickWishOwnerList.get(owner_id).update_wish_state(
+                    brickwish, state=True
+                )
