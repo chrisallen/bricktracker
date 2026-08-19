@@ -22,10 +22,14 @@
           {% endif %}
         >
           <div class="row g-0">
-            <div class="col-4 bg-body-secondary rounded-start" style="height: 120px;">
-              {# Grid shows a small cached/resized thumbnail; the lightbox loads
-                 Rebrickable's original full-size image only when clicked. #}
-              <a data-lightbox data-caption="{{ result.name }}" href="{{ result.img_url or config['REBRICKABLE_IMAGE_NIL'] }}" target="_blank" class="d-block w-100 h-100">
+            <div class="col-4 bg-body-secondary rounded-start d-flex align-items-center justify-content-center position-relative" style="height: 120px;">
+              {# Glyph placeholder fills the fixed-size box immediately so paging
+                 doesn't jump as each thumbnail loads independently; the real
+                 thumbnail (absolutely positioned, same box) covers it once loaded.
+                 The lightbox link/img still loads Rebrickable's original
+                 full-size image only when clicked. #}
+              <i class="ri-image-line fs-1 text-secondary"></i>
+              <a data-lightbox data-caption="{{ result.name }}" href="{{ result.img_url or config['REBRICKABLE_IMAGE_NIL'] }}" target="_blank" class="position-absolute top-0 start-0 w-100 h-100">
                 <img src="{{ url_for('rebrickable_search.thumbnail', set_num=result.set_num) }}" class="w-100 h-100" style="object-fit: contain;" alt="{{ result.name }}" loading="lazy">
               </a>
             </div>
