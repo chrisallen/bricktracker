@@ -4,6 +4,7 @@ flask_socketio
 flask-login
 gevent
 gunicorn
+packaging
 humanize
 jinja2
 rebrick
