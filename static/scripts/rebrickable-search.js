@@ -45,6 +45,10 @@
         }
 
         async search(page) {
+            if (this.loading) {
+                return;
+            }
+
             const q = this.input.value.trim();
             const themeId = this.theme ? this.theme.value : '';
             const year = this.year ? this.year.value : '';
@@ -53,6 +57,8 @@
                 this.results.innerHTML = '';
                 return;
             }
+
+            this.setLoading(true);
 
             try {
                 const response = await fetch(`/rebrickable/search-sets?q=${encodeURIComponent(q)}&theme_id=${encodeURIComponent(themeId)}&year=${encodeURIComponent(year)}&page=${page}&mode=${encodeURIComponent(this.mode)}`);
@@ -63,6 +69,25 @@
             } catch (error) {
                 console.log(error.message);
                 this.results.innerHTML = '<div class="alert alert-danger" role="alert"><i class="ri-alert-line"></i> Could not load search results. Try again.</div>';
+            } finally {
+                this.setLoading(false);
+            }
+        }
+
+        setLoading(isLoading) {
+            this.loading = isLoading;
+            this.button.disabled = isLoading;
+
+            if (this.theme) {
+                this.theme.disabled = isLoading;
+            }
+
+            if (this.year) {
+                this.year.disabled = isLoading;
+            }
+
+            if (isLoading) {
+                this.results.innerHTML = '<div class="text-center text-muted p-3"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> <span class="visually-hidden" role="status">Loading...</span> Searching Rebrickable...</div>';
             }
         }
 
