@@ -56,6 +56,10 @@ class BrickThemeList(object):
                 BrickThemeList.size = None
                 BrickThemeList.mtime = None
 
+    # All themes, sorted by name (for a full-catalog theme picker)
+    def sorted_list(self, /) -> list[BrickTheme]:
+        return sorted(self.themes.values(), key=lambda theme: theme.name)
+
     # Get a theme
     def get(self, id: int, /) -> BrickTheme:
         # Seed a fake entry if missing

@@ -7,7 +7,7 @@
 {% elif results is none %}
   {# No query submitted yet - nothing to show #}
 {% elif results | length == 0 %}
-  <div class="alert alert-secondary" role="alert"><i class="ri-search-line"></i> No sets found for &laquo;{{ q }}&raquo;.</div>
+  <div class="alert alert-secondary" role="alert"><i class="ri-search-line"></i> {% if q %}No sets found for &laquo;{{ q }}&raquo;.{% else %}No sets found for this theme.{% endif %}</div>
 {% else %}
   <div class="row row-cols-1 row-cols-md-2 g-2">
     {% for result in results %}

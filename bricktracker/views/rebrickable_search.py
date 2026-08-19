@@ -26,13 +26,19 @@ rebrickable_search_page = Blueprint(
 def search() -> str:
     q = request.args.get('q', '').strip()
     mode = request.args.get('mode', 'add')
+    theme_id_raw = request.args.get('theme_id', '').strip()
 
     try:
         page = max(int(request.args.get('page', 1)), 1)
     except ValueError:
         page = 1
 
-    if q == '':
+    try:
+        theme_id = int(theme_id_raw) if theme_id_raw != '' else None
+    except ValueError:
+        theme_id = None
+
+    if q == '' and theme_id is None:
         return render_template(
             'rebrickable/search_results.html',
             q=q,
@@ -51,7 +57,7 @@ def search() -> str:
         )
 
     try:
-        data = search_sets(q, page)
+        data = search_sets(q, page, theme_id=theme_id)
     except (NotFoundException, ErrorException) as e:
         return render_template(
             'rebrickable/search_results.html',

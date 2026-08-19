@@ -6,6 +6,7 @@ from .exceptions import exception_handler
 from ..set_list import set_metadata_lists
 from ..set_status_list import BrickSetStatusList
 from ..socket import MESSAGES
+from ..theme_list import BrickThemeList
 
 add_page = Blueprint('add', __name__, url_prefix='/add')
 
@@ -23,6 +24,7 @@ def add() -> str:
         namespace=current_app.config['SOCKET_NAMESPACE'],
         messages=MESSAGES,
         brickset_statuses=BrickSetStatusList.list(all=True),
+        themes=BrickThemeList().sorted_list(),
         **set_metadata_lists()
     )
 

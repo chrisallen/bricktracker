@@ -9,8 +9,15 @@
             this.targetInput = document.getElementById(container.dataset.targetInput);
             this.mode = container.dataset.mode;
             this.input = container.querySelector('[data-rebrickable-search-input]');
+            this.theme = container.querySelector('[data-rebrickable-search-theme]');
             this.button = container.querySelector('[data-rebrickable-search-button]');
             this.results = container.querySelector('[data-rebrickable-search-results]');
+
+            // Search already stands in for the Add page's own "preview before
+            // adding" step (the result card already shows the thumbnail/name),
+            // so picking a result skips straight to import instead of making
+            // the user confirm twice.
+            this.noConfirmCheckbox = this.mode === 'add' ? document.getElementById('add-no-confirm') : null;
 
             if (!this.targetInput || !this.input || !this.button || !this.results) {
                 return;
@@ -24,20 +31,25 @@
                 }
             });
 
+            if (this.theme) {
+                this.theme.addEventListener('change', () => this.search(1));
+            }
+
             // Delegated so it survives the innerHTML swap on every search/page change
             this.results.addEventListener('click', (e) => this.handleResultsClick(e));
         }
 
         async search(page) {
             const q = this.input.value.trim();
+            const themeId = this.theme ? this.theme.value : '';
 
-            if (q === '') {
+            if (q === '' && themeId === '') {
                 this.results.innerHTML = '';
                 return;
             }
 
             try {
-                const response = await fetch(`/rebrickable/search-sets?q=${encodeURIComponent(q)}&page=${page}&mode=${encodeURIComponent(this.mode)}`);
+                const response = await fetch(`/rebrickable/search-sets?q=${encodeURIComponent(q)}&theme_id=${encodeURIComponent(themeId)}&page=${page}&mode=${encodeURIComponent(this.mode)}`);
                 if (!response.ok) {
                     throw new Error(`Response status: ${response.status}`);
                 }
@@ -70,6 +82,10 @@
             this.targetInput.value = card.dataset.set;
             this.targetInput.scrollIntoView({ block: 'center' });
             this.targetInput.focus();
+
+            if (this.noConfirmCheckbox) {
+                this.noConfirmCheckbox.checked = true;
+            }
         }
     }
 
