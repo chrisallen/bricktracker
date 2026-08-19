@@ -1,10 +1,13 @@
-from flask import Blueprint, render_template, request
+import os
+
+from flask import Blueprint, current_app, redirect, render_template, request, send_from_directory  # noqa: E501
 from flask_login import login_required
 
 from .exceptions import exception_handler
 from ..configuration_list import BrickConfigurationList
-from ..exceptions import ConfigurationMissingException, ErrorException, NotFoundException  # noqa: E501
+from ..exceptions import ConfigurationMissingException, DownloadException, ErrorException, NotFoundException  # noqa: E501
 from ..rebrickable_search import search_sets, SEARCH_PAGE_SIZE
+from ..rebrickable_thumbnail import ensure_thumbnail
 from ..set_list import BrickSetList
 from ..wish import BrickWish
 
@@ -113,3 +116,23 @@ def search() -> str:
         has_prev=page > 1,
         has_next=page < total_pages,
     )
+
+
+# A small cached, resized copy of a set's Rebrickable image, for the
+# search results grid. Falls back to the nil placeholder on any failure
+# rather than breaking the grid over a single set's image. Same login
+# gating rationale as /search-sets: this proxies to Rebrickable on a
+# cache miss, not just a local-data read.
+@rebrickable_search_page.route('/thumbnail/<set_num>', methods=['GET'])
+@login_required
+def thumbnail(*, set_num: str):
+    try:
+        path = ensure_thumbnail(set_num)
+    except (NotFoundException, ErrorException, DownloadException):
+        return redirect(current_app.config['REBRICKABLE_IMAGE_NIL'])
+
+    directory, filename = os.path.split(path)
+    response = send_from_directory(directory, filename)
+    response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+
+    return response
