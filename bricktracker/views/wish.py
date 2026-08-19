@@ -9,6 +9,7 @@ from flask import (
 from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
+from .auth import require_owner_or_admin
 from .exceptions import exception_handler
 from ..rebrickable_search import year_options
 from ..retired_list import BrickRetiredList
@@ -60,6 +61,11 @@ def add() -> Response:
 # Ask for deletion of a wish
 @wish_page.route('/<set>/delete', methods=['GET'])
 @login_required
+@require_owner_or_admin(
+    lambda set: BrickWish().select_specific(set),
+    BrickWishOwnerList,
+    id_kwarg='set',
+)
 @exception_handler(__file__)
 def delete(*, set: str) -> str:
     return render_template(
@@ -74,6 +80,11 @@ def delete(*, set: str) -> str:
 # Actually delete of a set
 @wish_page.route('/<set>/delete', methods=['POST'])
 @login_required
+@require_owner_or_admin(
+    lambda set: BrickWish().select_specific(set),
+    BrickWishOwnerList,
+    id_kwarg='set',
+)
 @exception_handler(__file__, post_redirect='wish.list')
 def do_delete(*, set: str) -> Response:
     brickwish = BrickWish().select_specific(set)
@@ -97,6 +108,11 @@ def details(*, set: str) -> str:
 # Change the state of a owner
 @wish_page.route('/<set>/owner/<metadata_id>', methods=['POST'])
 @login_required
+@require_owner_or_admin(
+    lambda set: BrickWish().select_specific(set),
+    BrickWishOwnerList,
+    id_kwarg='set',
+)
 @exception_handler(__file__, json=True)
 def update_owner(*, set: str, metadata_id: str) -> Response:
     brickwish = BrickWish().select_specific(set)

@@ -1,6 +1,7 @@
 from functools import wraps
 from typing import Callable, ParamSpec, Tuple, Union
 
+from werkzeug.exceptions import HTTPException
 from werkzeug.wrappers.response import Response
 
 from .error import error
@@ -33,6 +34,12 @@ def exception_handler(
         def wrapper(*args, **kwargs) -> ViewReturn:
             try:
                 return function(*args, **kwargs)
+            # abort()'d HTTP errors (e.g. require_owner_or_admin's inline
+            # per-item check in bulk_edit) already carry the right status
+            # code - let Flask's default handling render them as-is instead
+            # of flattening them into a generic 500.
+            except HTTPException:
+                raise
             # Handle errors
             except Exception as e:
                 return error(

@@ -14,6 +14,7 @@ from flask import (
 )
 from flask_login import login_required
 
+from .auth import require_owner_or_admin
 from .exceptions import exception_handler
 from ..individual_part import IndividualPart
 from ..individual_part_list import IndividualPartList
@@ -202,6 +203,8 @@ def details(*, id: str) -> str:
 @individual_part_page.route('/<id>/update', methods=['POST'])
 @exception_handler(__file__)
 @require_individual_parts_write
+@login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update(*, id: str):
     item = IndividualPart().select_by_id(id)
 
@@ -248,6 +251,7 @@ def update(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_quantity(*, id: str):
     item = IndividualPart().select_by_id(id)
     value = request.json.get('value', '1')
@@ -272,6 +276,7 @@ def update_quantity(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_description(*, id: str):
     item = IndividualPart().select_by_id(id)
     description = request.json.get('value', '')
@@ -284,6 +289,7 @@ def update_description(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_purchase_date(*, id: str):
     item = IndividualPart().select_by_id(id)
     purchase_date = request.json.get('value', '')
@@ -309,6 +315,7 @@ def update_purchase_date(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_purchase_price(*, id: str):
     item = IndividualPart().select_by_id(id)
     purchase_price = request.json.get('value', '')
@@ -331,6 +338,7 @@ def update_purchase_price(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_owner(*, id: str, metadata_id: str):
     item = IndividualPart().select_by_id(id)
     owner = BrickSetOwnerList.get(metadata_id)
@@ -343,6 +351,7 @@ def update_owner(*, id: str, metadata_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_tag(*, id: str, metadata_id: str):
     item = IndividualPart().select_by_id(id)
     tag = BrickSetTagList.get(metadata_id)
@@ -355,6 +364,7 @@ def update_tag(*, id: str, metadata_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_status(*, id: str, metadata_id: str):
     item = IndividualPart().select_by_id(id)
     from ..set_status_list import BrickSetStatusList
@@ -368,6 +378,7 @@ def update_status(*, id: str, metadata_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_storage(*, id: str):
     item = IndividualPart().select_by_id(id)
     storage_id = request.json.get('value')
@@ -380,6 +391,7 @@ def update_storage(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_purchase_location(*, id: str):
     item = IndividualPart().select_by_id(id)
     location_id = request.json.get('value')
@@ -392,6 +404,7 @@ def update_purchase_location(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_missing(*, id: str):
     item = IndividualPart().select_by_id(id)
     amount = item.update_problem('missing', request.json)
@@ -411,6 +424,7 @@ def update_missing(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_damaged(*, id: str):
     item = IndividualPart().select_by_id(id)
     amount = item.update_problem('damaged', request.json)
@@ -430,6 +444,7 @@ def update_damaged(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def update_checked(*, id: str):
     item = IndividualPart().select_by_id(id)
     checked = item.update_checked(request.json)
@@ -449,6 +464,7 @@ def update_checked(*, id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda id: IndividualPart().select_by_id(id), BrickSetOwnerList)
 def delete_part(*, id: str):
     item = IndividualPart().select_by_id(id)
     lot_id = item.fields.lot_id if hasattr(item.fields, 'lot_id') else None
@@ -506,6 +522,7 @@ def lot_details(*, lot_id: str) -> str:
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_name(*, lot_id: str):
     lot = IndividualPartLot().select_by_id(lot_id)
     name = request.json.get('value', '')
@@ -524,6 +541,7 @@ def update_lot_name(*, lot_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_description(*, lot_id: str):
     lot = IndividualPartLot().select_by_id(lot_id)
     description = request.json.get('value', '')
@@ -542,6 +560,7 @@ def update_lot_description(*, lot_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def delete_lot(*, lot_id: str):
     lot = IndividualPartLot().select_by_id(lot_id)
     lot.delete()
@@ -556,6 +575,7 @@ def delete_lot(*, lot_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_owner(*, lot_id: str, metadata_id: str):
     from ..set_owner_list import BrickSetOwnerList
     lot = IndividualPartLot().select_by_id(lot_id)
@@ -569,6 +589,7 @@ def update_lot_owner(*, lot_id: str, metadata_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_tag(*, lot_id: str, metadata_id: str):
     from ..set_tag_list import BrickSetTagList
     lot = IndividualPartLot().select_by_id(lot_id)
@@ -582,6 +603,7 @@ def update_lot_tag(*, lot_id: str, metadata_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_status(*, lot_id: str, metadata_id: str):
     from ..set_status_list import BrickSetStatusList
     lot = IndividualPartLot().select_by_id(lot_id)
@@ -595,6 +617,7 @@ def update_lot_status(*, lot_id: str, metadata_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_storage(*, lot_id: str):
     from ..set_storage_list import BrickSetStorageList
     lot = IndividualPartLot().select_by_id(lot_id)
@@ -613,6 +636,7 @@ def update_lot_storage(*, lot_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_purchase_location(*, lot_id: str):
     from ..set_purchase_location_list import BrickSetPurchaseLocationList
     lot = IndividualPartLot().select_by_id(lot_id)
@@ -631,6 +655,7 @@ def update_lot_purchase_location(*, lot_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_purchase_date(*, lot_id: str):
     from datetime import datetime
 
@@ -659,6 +684,7 @@ def update_lot_purchase_date(*, lot_id: str):
 @exception_handler(__file__)
 @require_individual_parts_write
 @login_required
+@require_owner_or_admin(lambda lot_id: IndividualPartLot().select_by_id(lot_id), BrickSetOwnerList, id_kwarg='lot_id')
 def update_lot_purchase_price(*, lot_id: str):
     lot = IndividualPartLot().select_by_id(lot_id)
     purchase_price = request.json.get('value')

@@ -3,6 +3,7 @@ import os
 
 from flask import (
     Blueprint,
+    abort,
     current_app,
     jsonify,
     render_template,
@@ -10,9 +11,10 @@ from flask import (
     request,
     url_for,
 )
-from flask_login import login_required
+from flask_login import current_user, login_required
 from werkzeug.wrappers.response import Response
 
+from .auth import require_owner_or_admin
 from .exceptions import exception_handler
 from ..bag_part import update_state as update_bag_part_state
 from ..exceptions import ErrorException
@@ -176,6 +178,7 @@ def list() -> str:
 # Change the value of purchase date
 @set_page.route('/<id>/purchase_date', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_purchase_date(*, id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -188,6 +191,7 @@ def update_purchase_date(*, id: str) -> Response:
 # Change the value of purchase location
 @set_page.route('/<id>/purchase_location', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_purchase_location(*, id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -207,6 +211,7 @@ def update_purchase_location(*, id: str) -> Response:
 # Change the value of purchase price
 @set_page.route('/<id>/purchase_price', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_purchase_price(*, id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -219,6 +224,7 @@ def update_purchase_price(*, id: str) -> Response:
 # Change the value of description
 @set_page.route('/<id>/description', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_description(*, id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -231,6 +237,7 @@ def update_description(*, id: str) -> Response:
 # Change the state of a owner
 @set_page.route('/<id>/owner/<metadata_id>', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_owner(*, id: str, metadata_id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -244,6 +251,7 @@ def update_owner(*, id: str, metadata_id: str) -> Response:
 # Change the state of a status
 @set_page.route('/<id>/status/<metadata_id>', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_status(*, id: str, metadata_id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -257,6 +265,7 @@ def update_status(*, id: str, metadata_id: str) -> Response:
 # Change the value of storage
 @set_page.route('/<id>/storage', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_storage(*, id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -273,6 +282,7 @@ def update_storage(*, id: str) -> Response:
 # Change the state of a tag
 @set_page.route('/<id>/tag/<metadata_id>', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_tag(*, id: str, metadata_id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -286,6 +296,7 @@ def update_tag(*, id: str, metadata_id: str) -> Response:
 # Change the value of a custom field
 @set_page.route('/<id>/custom_field/<metadata_id>', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def update_custom_field(*, id: str, metadata_id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -320,6 +331,27 @@ def bulk_edit() -> Response:
     has_purchase_date = 'purchase_date' in changes
     has_purchase_price = 'purchase_price' in changes
     has_description = 'description' in changes
+
+    # A single bulk-edit call can touch sets owned by different people, so
+    # this can't be a route-level decorator - each set needs its own check.
+    # All of them are validated in this separate first pass, before any
+    # mutation starts: several of the value-type fields below commit
+    # immediately per-set (not deferred), so checking permission inline in
+    # the mutation loop would let a request that fails partway through
+    # still have partially applied to the sets it reached first.
+    if not current_user.fields.is_admin:
+        for set_id in set_ids:
+            # select_specific (not select_light) joins the owner columns
+            # assigned_to() needs.
+            assigned = BrickSetOwnerList.assigned_to(
+                BrickSet().select_specific(set_id),
+            )
+
+            if (
+                len(assigned) != 1
+                or assigned[0] != current_user.fields.owner_id
+            ):
+                abort(403)
 
     for set_id in set_ids:
         brickset = BrickSet().select_light(set_id)
@@ -387,6 +419,7 @@ def bulk_edit() -> Response:
 # Ask for deletion of a set
 @set_page.route('/<id>/delete', methods=['GET'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__)
 def delete(*, id: str) -> str:
     return render_template(
@@ -401,6 +434,7 @@ def delete(*, id: str) -> str:
 # Actually delete of a set
 @set_page.route('/<id>/delete', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, post_redirect='set.delete')
 def do_delete(*, id: str) -> Response:
     brickset = BrickSet().select_light(id)
@@ -506,6 +540,7 @@ def details(*, id: str) -> str:
 @set_page.route('/<id>/parts/<part>/<int:color>/<int:spare>/<problem>', defaults={'figure': None}, methods=['POST'])  # noqa: E501
 @set_page.route('/<id>/minifigures/<figure>/parts/<part>/<int:color>/<int:spare>/<problem>', methods=['POST'])  # noqa: E501
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def problem_part(
     *,
@@ -552,6 +587,7 @@ def problem_part(
 @set_page.route('/<id>/parts/<part>/<int:color>/<int:spare>/checked', defaults={'figure': None}, methods=['POST'])  # noqa: E501
 @set_page.route('/<id>/minifigures/<figure>/parts/<part>/<int:color>/<int:spare>/checked', methods=['POST'])  # noqa: E501
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def checked_part(
     *,
@@ -631,6 +667,7 @@ def bags_tables(*, id: str) -> str:
 # Update per-bag part state (sidecar bag inventory walkthrough)
 @set_page.route('/<id>/bags/<bag>/parts/<part>/<int:color>/<int:spare>/<state>', methods=['POST'])  # noqa: E501
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, json=True)
 def bag_part_state(
     *,
@@ -677,6 +714,19 @@ def bag_part_state(
 def refresh(*, id: str | None = None, set: str | None = None) -> str:
     if id is not None:
         item = BrickSet().select_specific(id)
+
+        # Two id kwargs on this route (id for an owned instance, set for a
+        # not-yet-owned catalog refresh) don't fit the generic
+        # require_owner_or_admin decorator's single-kwarg shape - only the
+        # id branch has an actual owner to check.
+        if not current_user.fields.is_admin:
+            assigned = BrickSetOwnerList.assigned_to(item)
+
+            if (
+                len(assigned) != 1
+                or assigned[0] != current_user.fields.owner_id
+            ):
+                abort(403)
     elif set is not None:
         item = RebrickableSet().select_specific(set)
     else:
@@ -697,6 +747,7 @@ def refresh(*, id: str | None = None, set: str | None = None) -> str:
 # BrickLink almost always has where _large is missing).
 @set_page.route('/<id>/cover/<image_type>', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, post_redirect='set.details')
 def cover_override(*, id: str, image_type: str) -> Response:
     if image_type not in ('box', 'set'):
@@ -734,6 +785,7 @@ def cover_override(*, id: str, image_type: str) -> Response:
 # Override the cover with one of the Brickset additional images (0-indexed).
 @set_page.route('/<id>/cover/additional/<int:index>', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, post_redirect='set.details')
 def cover_override_additional(*, id: str, index: int) -> Response:
     if not current_app.config['SIDECAR_ADDITIONAL_IMAGES']:
@@ -768,6 +820,7 @@ def cover_override_additional(*, id: str, index: int) -> Response:
 # otherwise delete the local file and re-download from Rebrickable.
 @set_page.route('/<id>/cover/restore', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, post_redirect='set.details')
 def cover_restore(*, id: str) -> Response:
     brickset = BrickSet().select_specific(id)
@@ -796,6 +849,7 @@ def cover_restore(*, id: str) -> Response:
 # the expensive live path, so it only runs on an explicit user action.
 @set_page.route('/<id>/value/refresh', methods=['POST'])
 @login_required
+@require_owner_or_admin(lambda id: BrickSet().select_specific(id), BrickSetOwnerList)
 @exception_handler(__file__, post_redirect='set.details')
 def value_refresh(*, id: str) -> Response:
     if not BrickSidecar.enabled():

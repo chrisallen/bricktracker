@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Any, Self
 
 from .metadata_list import BrickMetadataList
 from .wish_owner import BrickWishOwner
@@ -19,3 +19,14 @@ class BrickWishOwnerList(BrickMetadataList[BrickWishOwner]):
     @classmethod
     def new(cls, /, *, force: bool = False) -> Self:
         return cls(BrickWishOwner, force=force)
+
+    # Which owner ids are assigned to a record - the record must already
+    # have been selected with owners=BrickWishOwnerList.as_columns() joined
+    # in, otherwise none of these columns exist on it and this returns [].
+    @classmethod
+    def assigned_to(cls, record: Any, /) -> list[str]:
+        return [
+            owner.fields.id
+            for owner in cls.list()
+            if getattr(record.fields, owner.as_column(), 0) == 1
+        ]
