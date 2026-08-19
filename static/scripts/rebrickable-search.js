@@ -60,6 +60,9 @@
                     throw new Error(`Response status: ${response.status}`);
                 }
                 this.results.innerHTML = await response.text();
+                // Re-scan for the new result images, matching the same
+                // pattern table.js uses after its own dynamic re-renders.
+                baguetteBox.run('[data-lightbox]');
             } catch (error) {
                 console.log(error.message);
                 this.results.innerHTML = '<div class="alert alert-danger" role="alert"><i class="ri-alert-line"></i> Could not load search results. Try again.</div>';
@@ -86,6 +89,12 @@
         }
 
         handleResultsClick(e) {
+            // Let baguetteBox handle its own click on the thumbnail without
+            // also triggering the "pick this result" behavior below.
+            if (e.target.closest('[data-lightbox]')) {
+                return;
+            }
+
             const pageButton = e.target.closest('[data-rebrickable-search-page]');
             if (pageButton) {
                 if (!pageButton.disabled) {
