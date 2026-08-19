@@ -24,6 +24,8 @@
                 return;
             }
 
+            // Theme/year only take effect once Search is clicked (or Enter in
+            // the text input) - picking one shouldn't fire a request on its own.
             this.button.addEventListener('click', () => this.search(1));
 
             this.input.addEventListener('keyup', (e) => {
@@ -31,14 +33,6 @@
                     this.search(1);
                 }
             });
-
-            if (this.theme) {
-                this.theme.addEventListener('change', () => this.search(1));
-            }
-
-            if (this.year) {
-                this.year.addEventListener('change', () => this.search(1));
-            }
 
             // Delegated so it survives the innerHTML swap on every search/page change
             this.results.addEventListener('click', (e) => this.handleResultsClick(e));
