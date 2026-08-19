@@ -1,6 +1,7 @@
 from flask import Blueprint, current_app, render_template, request
 from flask_login import login_required
 
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...configuration_list import BrickConfigurationList
 from ...rebrickable_set_list import RebrickableSetList
@@ -12,6 +13,7 @@ admin_set_page = Blueprint('admin_set',  __name__, url_prefix='/admin/set')
 # Sets that need to be refreshed
 @admin_set_page.route('/refresh', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def refresh() -> str:
     return render_template(
@@ -25,6 +27,7 @@ def refresh() -> str:
 # Bulk refresh sets
 @admin_set_page.route('/refresh/bulk', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def refresh_bulk() -> str:
     BrickConfigurationList.error_unless_is_set('REBRICKABLE_API_KEY')

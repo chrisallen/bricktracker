@@ -16,6 +16,8 @@
           <div class="accordion accordion-flush" id="admin">
             {% if delete_database %}
             {% include 'admin/database/delete.html' %}
+            {% elif delete_user %}
+            {% include 'admin/user/delete.html' %}
             {% elif delete_owner %}
             {% include 'admin/owner/delete.html' %}
             {% elif delete_purchase_location %}
@@ -40,6 +42,7 @@
             {% include 'admin/set/refresh.html' %}
             {% else %}
               {% include 'admin/logout.html' %}
+              {% include 'admin/user.html' %}
               {% include 'admin/export.html' %}
               {% include 'admin/instructions.html' %}
               {% if not config['USE_REMOTE_IMAGES'] %}

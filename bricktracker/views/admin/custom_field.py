@@ -9,6 +9,7 @@ from flask import (
 from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...reload import reload
 from ...set_custom_field import BrickSetCustomField
@@ -23,6 +24,7 @@ admin_custom_field_page = Blueprint(
 # Add a metadata custom field
 @admin_custom_field_page.route('/add', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin.admin',
@@ -40,6 +42,7 @@ def add() -> Response:
 # Delete the metadata custom field
 @admin_custom_field_page.route('<id>/delete', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def delete(*, id: str) -> str:
     return render_template(
@@ -53,6 +56,7 @@ def delete(*, id: str) -> str:
 # Actually delete the metadata custom field
 @admin_custom_field_page.route('<id>/delete', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin_custom_field.delete',
@@ -70,6 +74,7 @@ def do_delete(*, id: str) -> Response:
 # Change a field of a metadata custom field (name or type)
 @admin_custom_field_page.route('/<id>/field/<name>', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(__file__, json=True)
 def update_field(*, id: str, name: str) -> Response:
     custom_field = BrickSetCustomField().select_specific(id)
@@ -83,6 +88,7 @@ def update_field(*, id: str, name: str) -> Response:
 # Rename the metadata custom field
 @admin_custom_field_page.route('<id>/rename', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin.admin',

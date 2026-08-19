@@ -7,6 +7,7 @@ from flask_login import login_required
 from ...configuration_list import BrickConfigurationList
 from ...config_manager import ConfigManager
 from ...config import CONFIG
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...instructions_list import BrickInstructionsList
 from ... import rebrickable_catalog
@@ -25,6 +26,7 @@ from ...set_status_list import BrickSetStatusList
 from ...set_tag import BrickSetTag
 from ...set_tag_list import BrickSetTagList
 from ...sql_counter import BrickCounter
+from ...user_list import BrickUserList
 from ...sql import BrickSQL
 from ...socket import MESSAGES
 from ...telemetry import BrickTelemetry
@@ -126,6 +128,7 @@ def get_env_values():
 # Admin
 @admin_page.route('/', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def admin() -> str:
     database_counters: list[BrickCounter] = []
@@ -180,6 +183,7 @@ def admin() -> str:
     )
 
     open_catalog = request.args.get('open_catalog', None)
+    open_user = request.args.get('open_user', None)
     open_image = request.args.get('open_image', None)
     open_instructions = request.args.get('open_instructions', None)
     open_logout = request.args.get('open_logout', None)
@@ -216,6 +220,7 @@ def admin() -> str:
 
     # Apply configurable default expansion logic
     open_catalog = should_expand('catalog', open_catalog)
+    open_user = should_expand('user', open_user)
     open_database = should_expand('database', request.args.get('open_database', None))
     open_image = should_expand('image', open_image)
     open_instructions = should_expand('instructions', open_instructions)
@@ -274,6 +279,8 @@ def admin() -> str:
         catalog_row_count=catalog_row_count,
         catalog_last_updated=catalog_last_updated,
         catalog_size=catalog_size,
+        users=BrickUserList().all(),
+        user_error=request.args.get('user_error'),
         env_values=env_values,
         config_defaults=config_defaults,
         env_explicit_values=env_explicit_values,
@@ -298,6 +305,7 @@ def admin() -> str:
         nil_part_name=nil_part_name,
         nil_part_url=nil_part_url,
         open_catalog=open_catalog,
+        open_user=open_user,
         open_database=open_database,
         open_image=open_image,
         open_instructions=open_instructions,
@@ -329,6 +337,7 @@ def admin() -> str:
 
 @admin_page.route('/api/config/update', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def update_config() -> str:
     """Update live configuration variables"""
@@ -377,6 +386,7 @@ def update_config() -> str:
 
 @admin_page.route('/api/config/update-static', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def update_static_config() -> str:
     """Update static configuration variables (requires restart)"""
@@ -430,6 +440,7 @@ def update_static_config() -> str:
 # waiting for a restart.
 @admin_page.route('/api/telemetry/consent/enable', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def telemetry_consent_enable() -> str:
     # All categories start enabled. Written explicitly (not just relying on
@@ -470,6 +481,7 @@ def telemetry_consent_enable() -> str:
 # First-run telemetry splash: the user chose Disable.
 @admin_page.route('/api/telemetry/consent/disable', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def telemetry_consent_disable() -> str:
     config_manager = ConfigManager()

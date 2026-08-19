@@ -1,0 +1,63 @@
+{% import 'macro/accordion.html' as accordion %}
+{% import 'macro/form.html' as form %}
+
+{{ accordion.header('Users', 'user', 'admin', expanded=open_user, icon='team-line') }}
+{% if user_error %}<div class="alert alert-danger m-2" role="alert"><strong>Error:</strong> {{ user_error }}.</div>{% endif %}
+<ul class="list-group list-group-flush">
+  {% if users | length %}
+    {% for user in users %}
+      <li class="list-group-item">
+        <div class="row row-cols-lg-auto g-3 align-items-center">
+          <div class="col-12 flex-grow-1">
+            <form action="{{ url_for('admin_user.update_field', id=user.fields.id, name='username') }}" method="post" class="input-group">
+              <div class="input-group-text">Username</div>
+              <input type="text" class="form-control" value="{{ user.fields.username }}" disabled>
+            </div>
+          </div>
+          <div class="col-12 form-check">
+            {{ form.checkbox('Admin', user.fields.id, 'is-admin', url_for('admin_user.update_field', id=user.fields.id, name='is_admin'), user.fields.is_admin) }}
+          </div>
+          <div class="col-12">
+            <form action="{{ url_for('admin_user.reset_password', id=user.fields.id) }}" method="post" class="input-group">
+              <div class="input-group-text"><i class="ri-lock-password-line"></i></div>
+              <input type="password" class="form-control" name="password" placeholder="New password" autocomplete="new-password">
+              <button type="submit" class="btn btn-outline-secondary"><i class="ri-restart-line"></i> Reset password</button>
+            </form>
+          </div>
+          <div class="col-12">
+            <a href="{{ url_for('admin_user.delete', id=user.fields.id) }}" class="btn btn-danger" role="button"><i class="ri-delete-bin-2-line"></i> Delete</a>
+          </div>
+        </div>
+      </li>
+    {% endfor %}
+  {% else %}
+    <li class="list-group-item text-center"><i class="ri-error-warning-line"></i> No user found.</li>
+  {% endif %}
+  <li class="list-group-item">
+    <form action="{{ url_for('admin_user.add') }}" method="post" class="row row-cols-lg-auto g-3 align-items-center">
+      <div class="col-12 flex-grow-1">
+        <label class="visually-hidden" for="username">Username</label>
+        <div class="input-group">
+          <div class="input-group-text">Username</div>
+          <input type="text" class="form-control" id="username" name="username" value="">
+        </div>
+      </div>
+      <div class="col-12 flex-grow-1">
+        <label class="visually-hidden" for="password">Initial password</label>
+        <div class="input-group">
+          <div class="input-group-text"><i class="ri-lock-password-line"></i></div>
+          <input type="password" class="form-control" id="password" name="password" placeholder="Initial password" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="col-12 form-check">
+        <input class="form-check-input" type="checkbox" id="is_admin" name="is_admin">
+        <label class="form-check-label" for="is_admin">Admin</label>
+      </div>
+      <div class="col-12">
+        <button type="submit" class="btn btn-primary"><i class="ri-add-circle-line"></i> Add</button>
+      </div>
+    </form>
+    <div class="form-text">A new account must change its password on first login. Adding a user also creates a matching Owner tag, used to control who can edit a tagged set/part/wishlist item.</div>
+  </li>
+</ul>
+{{ accordion.footer() }}

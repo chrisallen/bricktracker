@@ -2,6 +2,7 @@ from flask import Blueprint, redirect, url_for
 from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...theme_list import BrickThemeList
 
@@ -15,6 +16,7 @@ admin_theme_page = Blueprint(
 # Refresh the themes cache
 @admin_theme_page.route('/refresh', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def refresh() -> Response:
     BrickThemeList(force=True)
@@ -25,6 +27,7 @@ def refresh() -> Response:
 # Update the themes file
 @admin_theme_page.route('/update', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def update() -> Response:
     BrickThemeList().update()

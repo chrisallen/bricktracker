@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %} - Setup{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="row">
+    <div class="col-12">
+      <div class="col-12">
+        <div class="card mb-3">
+          <div class="card-header">
+            <h5 class="mb-0"><i class="ri-shield-user-line"></i> Welcome to BrickTracker</h5>
+          </div>
+          <div class="card-body">
+            <p>Create the first account. It will be an administrator, with full access to settings and user management.</p>
+            {% if error %}
+            <div class="alert alert-warning" role="alert">{{ error }}.</div>
+            {% endif %}
+            <form action="{{ url_for('setup.do_setup') }}" method="post">
+              <h6 class="border-bottom">Your account</h6>
+              <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="username" name="username" autocomplete="username" required>
+              </div>
+              <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" name="password" autocomplete="new-password" required>
+              </div>
+              <div class="mb-3">
+                <label for="confirm" class="form-label">Confirm password</label>
+                <input type="password" class="form-control" id="confirm" name="confirm" autocomplete="new-password" required>
+              </div>
+              <h6 class="border-bottom">Basic configuration</h6>
+              <div class="mb-3">
+                <label for="api_key" class="form-label">Rebrickable API key</label>
+                <input type="text" class="form-control" id="api_key" name="api_key" placeholder="Optional - can be set later in Admin">
+                <div class="form-text">Get a free key from <a href="https://rebrickable.com/users/profile/" target="_blank">rebrickable.com</a>. Needed to add sets, not to browse the site.</div>
+              </div>
+              <div class="mb-3">
+                <label for="timezone" class="form-label">Timezone</label>
+                <select class="form-select" id="timezone" name="timezone">
+                  {% for tz in timezones %}
+                    <option value="{{ tz }}" {% if tz == 'Etc/UTC' %}selected{% endif %}>{{ tz }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="currency" class="form-label">Currency</label>
+                <select class="form-select" id="currency" name="currency">
+                  {% for currency in currencies %}
+                    <option value="{{ currency }}" {% if currency == '€' %}selected{% endif %}>{{ currency }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="text-end">
+                <button type="submit" class="btn btn-primary"><i class="ri-check-double-line"></i> Create account</button>
+              </div>
+            </form>
+          </div>
+          <div class="card-footer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

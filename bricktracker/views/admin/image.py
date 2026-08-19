@@ -2,6 +2,7 @@ from flask import Blueprint, redirect, url_for
 from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...minifigure import BrickMinifigure
 from ...part import BrickPart
@@ -18,6 +19,7 @@ admin_image_page = Blueprint(
 # Update the default images
 @admin_image_page.route('/update', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def update() -> Response:
     # Abusing the object to create a 'nil' minifigure

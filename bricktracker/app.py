@@ -6,7 +6,8 @@ import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from flask import current_app, Flask, g, request
+from flask import current_app, Flask, g, redirect, request, url_for
+from werkzeug.wrappers.response import Response
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from bricktracker.configuration_list import BrickConfigurationList
@@ -16,6 +17,7 @@ from bricktracker.sidecar import BrickSidecar
 from bricktracker.sql import close
 from bricktracker.telemetry import BrickTelemetry
 from bricktracker.template_filters import replace_query_filter
+from bricktracker.user_list import BrickUserList
 from bricktracker.version import __version__
 from bricktracker.views.add import add_page
 from bricktracker.views.admin.admin import admin_page
@@ -28,6 +30,7 @@ from bricktracker.views.admin.owner import admin_owner_page
 from bricktracker.views.admin.purchase_location import admin_purchase_location_page  # noqa: E501
 from bricktracker.views.admin.rebrickable_catalog import admin_rebrickable_catalog_page  # noqa: E501
 from bricktracker.views.admin.retired import admin_retired_page
+from bricktracker.views.admin.user import admin_user_page
 from bricktracker.views.admin.set import admin_set_page
 from bricktracker.views.admin.status import admin_status_page
 from bricktracker.views.admin.storage import admin_storage_page
@@ -45,6 +48,7 @@ from bricktracker.views.part import part_page
 from bricktracker.views.purchase_location import purchase_location_page
 from bricktracker.views.rebrickable_search import rebrickable_search_page
 from bricktracker.views.set import set_page
+from bricktracker.views.setup import setup_page
 from bricktracker.views.sidecar import sidecar_page
 from bricktracker.views.statistics import statistics_page
 from bricktracker.views.storage import storage_page
@@ -206,6 +210,7 @@ def setup_app(app: Flask) -> None:
     app.register_blueprint(purchase_location_page)
     app.register_blueprint(rebrickable_search_page)
     app.register_blueprint(set_page)
+    app.register_blueprint(setup_page)
     app.register_blueprint(sidecar_page)
     app.register_blueprint(statistics_page)
     app.register_blueprint(storage_page)
@@ -227,17 +232,28 @@ def setup_app(app: Flask) -> None:
     app.register_blueprint(admin_storage_page)
     app.register_blueprint(admin_tag_page)
     app.register_blueprint(admin_theme_page)
+    app.register_blueprint(admin_user_page)
 
     # An helper to make global variables available to the
     # request
     @app.before_request
-    def before_request() -> None:
+    def before_request() -> Response | None:
         def request_time() -> str:
             elapsed = time.time() - g.request_start_time
             if elapsed < 1:
                 return '{elapsed:.0f}ms'.format(elapsed=elapsed*1000)
             else:
                 return '{elapsed:.2f}s'.format(elapsed=elapsed)
+
+        # No accounts created yet: send everything to the first-run setup
+        # wizard instead of the normal login page. Replaces the old
+        # "no password configured = skip auth entirely" behavior - real
+        # accounts are always required now.
+        if (
+            request.endpoint not in ('setup.setup', 'setup.do_setup', 'static')  # noqa: E501
+            and BrickUserList.count() == 0
+        ):
+            return redirect(url_for('setup.setup'))
 
         # Login manager
         g.login = LoginManager

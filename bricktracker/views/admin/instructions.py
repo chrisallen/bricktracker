@@ -2,6 +2,7 @@ from flask import Blueprint, redirect, url_for
 from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...instructions_list import BrickInstructionsList
 
@@ -15,6 +16,7 @@ admin_instructions_page = Blueprint(
 # Refresh the instructions cache
 @admin_instructions_page.route('/refresh', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def refresh() -> Response:
     BrickInstructionsList(force=True)

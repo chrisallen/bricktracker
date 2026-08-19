@@ -8,6 +8,7 @@ from flask import (
 from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...reload import reload
 from ...set_purchase_location import BrickSetPurchaseLocation
@@ -22,6 +23,7 @@ admin_purchase_location_page = Blueprint(
 # Add a metadata purchase location
 @admin_purchase_location_page.route('/add', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin.admin',
@@ -39,6 +41,7 @@ def add() -> Response:
 # Delete the metadata purchase location
 @admin_purchase_location_page.route('<id>/delete', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def delete(*, id: str) -> str:
     return render_template(
@@ -52,6 +55,7 @@ def delete(*, id: str) -> str:
 # Actually delete the metadata purchase location
 @admin_purchase_location_page.route('<id>/delete', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin_purchase_location.delete',
@@ -69,6 +73,7 @@ def do_delete(*, id: str) -> Response:
 # Rename the metadata purchase location
 @admin_purchase_location_page.route('<id>/rename', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin.admin',

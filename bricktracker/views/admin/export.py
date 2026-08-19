@@ -8,6 +8,7 @@ from flask import (
 from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...part_list import BrickPartList
 from ...set_list import BrickSetList
@@ -23,6 +24,7 @@ admin_export_page = Blueprint(
 # Export all sets to Rebrickable CSV format
 @admin_export_page.route('/sets/rebrickable-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_sets_rebrickable() -> Response:
 
@@ -54,6 +56,7 @@ def export_sets_rebrickable() -> Response:
 # Export all parts to Rebrickable CSV format
 @admin_export_page.route('/parts/rebrickable-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_rebrickable() -> Response:
 
@@ -94,6 +97,7 @@ def export_parts_rebrickable() -> Response:
 # Export all parts to LEGO Pick-a-Brick CSV format
 @admin_export_page.route('/parts/lego-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_lego() -> Response:
 
@@ -135,6 +139,7 @@ def export_parts_lego() -> Response:
 # Export all parts to BrickLink XML format
 @admin_export_page.route('/parts/bricklink-xml', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_bricklink() -> Response:
 
@@ -180,6 +185,7 @@ def export_parts_bricklink() -> Response:
 # Export missing/damaged parts to Rebrickable CSV format
 @admin_export_page.route('/problems/rebrickable-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_problems_rebrickable() -> Response:
 
@@ -223,6 +229,7 @@ def export_problems_rebrickable() -> Response:
 # Export missing/damaged parts to LEGO Pick-a-Brick CSV format
 @admin_export_page.route('/problems/lego-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_problems_lego() -> Response:
 
@@ -266,6 +273,7 @@ def export_problems_lego() -> Response:
 # Export missing/damaged parts to BrickLink XML format
 @admin_export_page.route('/problems/bricklink-xml', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_problems_bricklink() -> Response:
 
@@ -362,6 +370,7 @@ def get_combined_parts_data(owner_id, color_id, theme_id, year):
 # Export individual parts only to Rebrickable CSV format
 @admin_export_page.route('/parts/individual/rebrickable-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_individual_rebrickable() -> Response:
 
@@ -386,6 +395,7 @@ def export_parts_individual_rebrickable() -> Response:
 # Export combined parts (sets + individual) to Rebrickable CSV format
 @admin_export_page.route('/parts/combined/rebrickable-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_combined_rebrickable() -> Response:
 
@@ -415,6 +425,7 @@ def export_parts_combined_rebrickable() -> Response:
 # Export individual parts only to LEGO Pick-a-Brick CSV format
 @admin_export_page.route('/parts/individual/lego-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_individual_lego() -> Response:
 
@@ -446,6 +457,7 @@ def export_parts_individual_lego() -> Response:
 # Export combined parts (sets + individual) to LEGO Pick-a-Brick CSV format
 @admin_export_page.route('/parts/combined/lego-csv', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_combined_lego() -> Response:
 
@@ -491,6 +503,7 @@ def export_parts_combined_lego() -> Response:
 # Export individual parts only to BrickLink XML format
 @admin_export_page.route('/parts/individual/bricklink-xml', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_individual_bricklink() -> Response:
 
@@ -529,6 +542,7 @@ def export_parts_individual_bricklink() -> Response:
 # Export combined parts (sets + individual) to BrickLink XML format
 @admin_export_page.route('/parts/combined/bricklink-xml', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def export_parts_combined_bricklink() -> Response:
 

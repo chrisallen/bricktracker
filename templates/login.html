@@ -14,14 +14,18 @@
           <div class="card-body">
             {% if wrong_password %}
             <div class="alert alert-warning" role="alert">
-              <h4 class="alert-heading">Wrong password!</h4>
-              <p>The password you submitted is incorrect.</p>
+              <h4 class="alert-heading">Wrong username or password!</h4>
+              <p>The username or password you submitted is incorrect.</p>
             </div>
             {% endif %}
             <form action="{{ url_for('login.do_login', next=next) }}" method="post">
               <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="username" name="username" autocomplete="username">
+              </div>
+              <div class="mb-3">
                 <label for="password" class="form-label">Password</label>
-                <input type="password" class="form-control" id="password" name="password">
+                <input type="password" class="form-control" id="password" name="password" autocomplete="current-password">
               </div>
               <div class="text-end">
                 <button type="submit" class="btn btn-primary">Login</button>

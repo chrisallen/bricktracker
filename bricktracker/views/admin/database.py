@@ -15,6 +15,7 @@ from flask import (
 from flask_login import login_required
 from werkzeug.wrappers.response import Response
 
+from ..auth import require_admin
 from ..exceptions import exception_handler
 from ...reload import reload
 from ...sql_integrity import BrickIntegrityCheck
@@ -35,6 +36,7 @@ admin_database_page = Blueprint(
 # Delete the database
 @admin_database_page.route('/delete', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def delete() -> str:
     return render_template(
@@ -47,6 +49,7 @@ def delete() -> str:
 # Actually delete the database
 @admin_database_page.route('/delete', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin_database.delete',
@@ -63,6 +66,7 @@ def do_delete() -> Response:
 # Download the database
 @admin_database_page.route('/download', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def download() -> Response:
     # Create a file name with a timestamp embedded
@@ -90,6 +94,7 @@ def download() -> Response:
 # Drop the database
 @admin_database_page.route('/drop', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def drop() -> str:
     return render_template(
@@ -102,6 +107,7 @@ def drop() -> str:
 # Actually drop the database
 @admin_database_page.route('/drop', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin_database.drop',
@@ -118,6 +124,7 @@ def do_drop() -> Response:
 # Actually upgrade the database
 @admin_database_page.route('/upgrade', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin_database.upgrade',
@@ -138,6 +145,7 @@ def do_upgrade() -> Response:
 # Import a database
 @admin_database_page.route('/import', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def upload() -> str:
     return render_template(
@@ -150,6 +158,7 @@ def upload() -> str:
 # Actually import a database
 @admin_database_page.route('/import', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin_database.upload',
@@ -175,6 +184,7 @@ def do_upload() -> Response:
 # Upgrade the database
 @admin_database_page.route('/upgrade', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def upgrade() -> str | Response:
     database = BrickSQL(failsafe=True)
@@ -194,6 +204,7 @@ def upgrade() -> str | Response:
 
 @admin_database_page.route('/integrity/check', methods=['GET'])
 @login_required
+@require_admin
 @exception_handler(__file__)
 def integrity_check() -> str:
     integrity = BrickIntegrityCheck()
@@ -217,6 +228,7 @@ def integrity_check() -> str:
 
 @admin_database_page.route('/integrity/cleanup', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin_database.integrity_check',
@@ -233,6 +245,7 @@ def integrity_cleanup() -> Response:
 
 @admin_database_page.route('/optimize', methods=['POST'])
 @login_required
+@require_admin
 @exception_handler(
     __file__,
     post_redirect='admin.admin',
