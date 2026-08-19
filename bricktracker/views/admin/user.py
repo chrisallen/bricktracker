@@ -4,7 +4,7 @@ from werkzeug.wrappers.response import Response
 
 from ..auth import require_admin
 from ..exceptions import exception_handler
-from ...exceptions import ErrorException
+from ...exceptions import ErrorException, NotFoundException
 from ...reload import reload
 from ...set_owner import BrickSetOwner
 from ...user import BrickUser
@@ -31,19 +31,37 @@ def add() -> Response:
     if username == '' or password == '':
         raise ErrorException('Username and password cannot be empty')
 
+    # Checked up front (rather than only relying on the UNIQUE constraint)
+    # so a duplicate username can never leave behind an orphaned Owner tag
+    # from the insert below - creating the owner and creating the user are
+    # two separate statements, not one atomic transaction.
+    try:
+        BrickUser().select_by_username(username)
+        raise ErrorException('A user named "{username}" already exists'.format(  # noqa: E501
+            username=username,
+        ))
+    except NotFoundException:
+        pass
+
     # Auto-create and link a matching Owner tag, so ownership-scoped
     # permissions have something to point at immediately.
     owner = BrickSetOwner()
     owner.fields.name = username
     owner.insert()
 
-    user = BrickUser()
-    user.fields.username = username
-    user.fields.is_admin = request.form.get('is_admin') == 'on'
-    user.fields.owner_id = owner.fields.id
-    user.fields.must_change_password = True
-    user.set_password(password)
-    user.insert()
+    try:
+        user = BrickUser()
+        user.fields.username = username
+        user.fields.is_admin = request.form.get('is_admin') == 'on'
+        user.fields.owner_id = owner.fields.id
+        user.fields.must_change_password = True
+        user.set_password(password)
+        user.insert()
+    except Exception:
+        # Don't leave an orphaned Owner tag behind if the user insert
+        # itself fails for some other reason.
+        owner.delete()
+        raise
 
     reload()
 

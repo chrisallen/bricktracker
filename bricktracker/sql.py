@@ -20,6 +20,7 @@ G_CONNECTION: Final[str] = 'database_connection'
 G_ENVIRONMENT: Final[str] = 'database_environment'
 G_DEFER: Final[str] = 'database_defer'
 G_STATS: Final[str] = 'database_stats'
+G_VERSION: Final[str] = 'database_version'
 
 
 # SQLite3 client with our extra features
@@ -39,6 +40,7 @@ class BrickSQL(object):
         if connection is not None:
             self.connection = connection
             self.stats = getattr(g, G_STATS, BrickSQLStats())
+            self.version = getattr(g, G_VERSION, 0)
 
             # Grab a cursor
             self.cursor = self.connection.cursor()
@@ -118,6 +120,7 @@ class BrickSQL(object):
             # Save the connection globally for later use
             setattr(g, G_CONNECTION, self.connection)
             setattr(g, G_STATS, self.stats)
+            setattr(g, G_VERSION, self.version)
 
             if not failsafe:
                 if self.upgrade_needed():

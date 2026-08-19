@@ -16,8 +16,10 @@ setup_page = Blueprint('setup', __name__, url_prefix='/setup')
 
 # No existing currency list anywhere in this codebase (BK_PURCHASE_CURRENCY
 # is a free-text Static Setting) - a short list of common symbols for the
-# wizard's dropdown, defaulting to the app's own existing default.
-CURRENCY_OPTIONS = ['€', '£', '$', '¥', 'kr', 'CHF']
+# wizard's dropdown, defaulting to the app's own existing default. Plain "$"
+# is ambiguous across USD/NZD/AUD/CAD, so those get their own disambiguated
+# symbol (NZ$, A$, C$) rather than all collapsing to the same "$" value.
+CURRENCY_OPTIONS = ['€', '£', '$', 'NZ$', 'A$', 'C$', '¥', 'kr', 'CHF']
 
 
 # First-run setup: create the first (admin) account. Locks itself once any
@@ -74,12 +76,19 @@ def do_setup() -> Response:
     owner.fields.name = username
     owner.insert()
 
-    user = BrickUser()
-    user.fields.username = username
-    user.fields.is_admin = True
-    user.fields.owner_id = owner.fields.id
-    user.set_password(password)
-    user.insert()
+    try:
+        user = BrickUser()
+        user.fields.username = username
+        user.fields.is_admin = True
+        user.fields.owner_id = owner.fields.id
+        user.set_password(password)
+        user.insert()
+    except Exception:
+        # Don't leave an orphaned Owner tag behind if the user insert
+        # itself fails - owner creation and user creation are two
+        # separate statements, not one atomic transaction.
+        owner.delete()
+        raise
 
     # These are normally restart-required Static Settings; the wizard
     # patches the live app config directly (same precedent as
