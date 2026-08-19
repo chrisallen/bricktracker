@@ -1,4 +1,11 @@
 <div class="card mb-3" data-rebrickable-search data-target-input="{{ target }}" data-mode="{{ mode }}">
+  <div class="card-header">
+    {% if mode == 'add' %}
+      <i class="ri-add-circle-line"></i> Search to add to <strong>your collection</strong>
+    {% elif mode == 'wish' %}
+      <i class="ri-gift-line"></i> Search to add to <strong>your wishlist</strong>
+    {% endif %}
+  </div>
   <div class="card-body">
     <label class="form-label" for="rebrickable-search-{{ id }}-input">Search by name</label>
     <div class="input-group">
@@ -24,7 +31,7 @@
       {% endif %}
       <button type="button" class="btn btn-primary" id="rebrickable-search-{{ id }}-button" data-rebrickable-search-button><i class="ri-search-line"></i> Search</button>
     </div>
-    <div class="form-text">Search Rebrickable by set name, theme and/or year, then pick a result below to fill in the set number.</div>
+    <div class="form-text">Search Rebrickable by set name, theme and/or year, then pick a result below.</div>
     <div id="rebrickable-search-{{ id }}-results" data-rebrickable-search-results class="mt-2"></div>
   </div>
 </div>

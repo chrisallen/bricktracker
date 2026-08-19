@@ -10,7 +10,7 @@
     {% with id='wish', mode='wish', target='set' %}
       {% include 'macro/rebrickable_search.html' %}
     {% endwith %}
-    <form action="{{ url_for('wish.add') }}" method="post" class="row row-cols-lg-auto g-1 justify-content-center align-items-center">
+    <form id="wish-add-form" action="{{ url_for('wish.add') }}" method="post" class="row row-cols-lg-auto g-1 justify-content-center align-items-center">
       <div class="col-12">
         <label class="visually-hidden" for="number">Set number</label>
         <div class="input-group">
@@ -19,7 +19,7 @@
         </div>
       </div>
       <div class="col-12">
-        <button type="submit" class="btn btn-primary"><i class="ri-add-circle-line"></i> Add a set</button>
+        <button type="submit" class="btn btn-primary" id="wish-add-button"><i class="ri-add-circle-line"></i> Add a set</button>
       </div>
       <div class="col-12">
         <a class="btn border bg-secondary-text" href="{{ url_for('admin.admin', open_retired=true) }}"><i class="ri-refresh-line"></i> Refresh retired sets</a>

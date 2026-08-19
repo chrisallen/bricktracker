@@ -22,9 +22,9 @@
           {% endif %}
         >
           <div class="row g-0">
-            <div class="col-4 d-flex align-items-center justify-content-center bg-body-secondary rounded-start">
-              <a data-lightbox data-caption="{{ result.name }}" href="{{ result.set_img_url or config['REBRICKABLE_IMAGE_NIL'] }}" target="_blank">
-                <img src="{{ result.set_img_url or config['REBRICKABLE_IMAGE_NIL'] }}" style="height: 120px; width: 120px; object-fit: contain;" alt="{{ result.name }}" loading="lazy">
+            <div class="col-4 bg-body-secondary rounded-start" style="height: 120px;">
+              <a data-lightbox data-caption="{{ result.name }}" href="{{ result.set_img_url or config['REBRICKABLE_IMAGE_NIL'] }}" target="_blank" class="d-block w-100 h-100">
+                <img src="{{ result.set_img_url or config['REBRICKABLE_IMAGE_NIL'] }}" class="w-100 h-100" style="object-fit: contain;" alt="{{ result.name }}" loading="lazy">
               </a>
             </div>
             <div class="col-8">
