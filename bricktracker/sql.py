@@ -67,6 +67,16 @@ class BrickSQL(object):
             # Allows multiple readers while writer is active
             self.connection.execute('PRAGMA journal_mode=WAL')
 
+            # Wait for a lock to clear instead of failing immediately with
+            # "database is locked". A new connection's own setup below used
+            # to run ANALYZE unconditionally, which needs a write lock and
+            # collides with any other long-running write (e.g. importing a
+            # large set) - confirmed live that even a brief overlap raised
+            # "database is locked" within the default 5s libsqlite3 timeout.
+            # This pragma is a defensive backstop for that class of
+            # contention generally, on top of removing ANALYZE below.
+            self.connection.execute('PRAGMA busy_timeout=30000')
+
             # Increase cache size for better query performance
             # Default is 2000 pages, increase to 10000 pages (~40MB for 4KB pages)
             self.connection.execute('PRAGMA cache_size=10000')
@@ -79,9 +89,6 @@ class BrickSQL(object):
 
             # Optimize for read performance (trade write speed for read speed)
             self.connection.execute('PRAGMA synchronous=NORMAL')
-
-            # Analyze database statistics for better query planning
-            self.connection.execute('ANALYZE')
 
             # Grab the version and check
             try:
