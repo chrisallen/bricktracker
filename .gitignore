@@ -22,6 +22,7 @@ static/sets/
 # Temporary
 *.csv
 /local/
+/backups/
 run_local.sh
 settings.local.json
 /offline/
