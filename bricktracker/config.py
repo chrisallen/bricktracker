@@ -82,6 +82,8 @@ CONFIG: Final[list[dict[str, Any]]] = [
     {'n': 'PEERON_MIN_IMAGE_SIZE', 'd': 100, 'c': int},
     {'n': 'PEERON_SCAN_PATTERN', 'd': 'http://belay.peeron.com/scans/{set_number}-{version_number}/'},
     {'n': 'PEERON_THUMBNAIL_PATTERN', 'd': 'http://belay.peeron.com/thumbs/{set_number}-{version_number}/'},
+    {'n': 'REBRICKABLE_CATALOG_DATABASE_PATH', 'd': 'data/rebrickable_catalog.db'},  # noqa: E501
+    {'n': 'REBRICKABLE_CATALOG_FILE_URL', 'd': 'https://cdn.rebrickable.com/media/downloads/sets.csv.gz'},  # noqa: E501
     {'n': 'REBRICKABLE_LINKS', 'e': 'LINKS', 'c': bool},
     {'n': 'REBRICKABLE_PAGE_SIZE', 'd': 100, 'c': int},
     {'n': 'REBRICKABLE_THUMBNAILS_FOLDER', 'd': 'data/rebrickable_thumbnails'},

@@ -10,6 +10,7 @@ from rebrick import lego
 import requests
 from werkzeug.utils import secure_filename
 
+from . import rebrickable_catalog
 from .exceptions import DownloadException, ErrorException, NotFoundException
 
 logger = logging.getLogger(__name__)
@@ -34,10 +35,15 @@ def thumbnail_path(set_number: str, /) -> str:
     return os.path.join(folder, filename)
 
 
-# Fetch a set's image URL fresh from Rebrickable. Always re-fetched
-# server-side rather than trusting a client-supplied URL, so this can't
-# become an open image proxy for arbitrary hosts.
+# A set's image URL, from the local catalog when available (no
+# Rebrickable round-trip at all), otherwise fetched fresh from Rebrickable
+# - always server-side rather than trusting a client-supplied URL, so this
+# can't become an open image proxy for arbitrary hosts.
 def _fetch_image_url(set_number: str, /) -> str:
+    cached_url = rebrickable_catalog.image_url(set_number)
+    if cached_url is not None:
+        return cached_url or current_app.config['REBRICKABLE_IMAGE_NIL']
+
     try:
         response = lego.get_set(
             set_number,

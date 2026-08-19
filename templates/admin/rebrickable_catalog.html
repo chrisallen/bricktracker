@@ -1,0 +1,30 @@
+{% import 'macro/accordion.html' as accordion %}
+
+{{ accordion.header('Rebrickable Catalog', 'catalog', 'admin', expanded=open_catalog, icon='database-2-line') }}
+<h5 class="border-bottom">File</h5>
+<p>
+  The local catalog database is: <code>{{ config['REBRICKABLE_CATALOG_DATABASE_PATH'] }}</code>.
+  {% if catalog_size %}<span class="badge rounded-pill text-bg-info fw-normal"><i class="ri-hard-drive-line"></i> {{ catalog_size }}</span>{% endif %}
+  {% if catalog_last_updated %}<span class="badge rounded-pill text-bg-light border fw-normal"><i class="ri-calendar-line"></i> {{ catalog_last_updated }}</span>{% endif %}
+</p>
+<p class="text-muted">
+  Used by the set-name search on the Add Set and Wishlist pages, so search runs against a local copy instead of calling Rebrickable's API on every keystroke/page. Refreshing pulls Rebrickable's full sets catalog (~28,000 sets, updated daily on their end).
+</p>
+<h5 class="border-bottom">Counters</h5>
+<p>
+  <div class="d-flex justify-content-start">
+    <ul class="list-group">
+      <li class="list-group-item d-flex justify-content-between align-items-start">
+        <span><i class="ri-database-2-line"></i> Sets</span> <span class="badge text-bg-primary rounded-pill ms-2">{{ catalog_row_count }}</span>
+      </li>
+    </ul>
+  </div>
+</p>
+{% if catalog_row_count == 0 %}
+  <div class="alert alert-warning" role="alert"><i class="ri-error-warning-line"></i> The catalog hasn't been imported yet - search falls back to Rebrickable's live API until you update it below.</div>
+{% endif %}
+<h5 class="border-bottom">Refresh</h5>
+<p>
+  <a href="{{ url_for('admin_rebrickable_catalog.update') }}" class="btn btn-primary" role="button"><i class="ri-download-line"></i> Update the catalog</a>
+</p>
+{{ accordion.footer() }}

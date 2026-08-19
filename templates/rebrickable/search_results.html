@@ -25,7 +25,7 @@
             <div class="col-4 bg-body-secondary rounded-start" style="height: 120px;">
               {# Grid shows a small cached/resized thumbnail; the lightbox loads
                  Rebrickable's original full-size image only when clicked. #}
-              <a data-lightbox data-caption="{{ result.name }}" href="{{ result.set_img_url or config['REBRICKABLE_IMAGE_NIL'] }}" target="_blank" class="d-block w-100 h-100">
+              <a data-lightbox data-caption="{{ result.name }}" href="{{ result.img_url or config['REBRICKABLE_IMAGE_NIL'] }}" target="_blank" class="d-block w-100 h-100">
                 <img src="{{ url_for('rebrickable_search.thumbnail', set_num=result.set_num) }}" class="w-100 h-100" style="object-fit: contain;" alt="{{ result.name }}" loading="lazy">
               </a>
             </div>

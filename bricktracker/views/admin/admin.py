@@ -9,6 +9,7 @@ from ...config_manager import ConfigManager
 from ...config import CONFIG
 from ..exceptions import exception_handler
 from ...instructions_list import BrickInstructionsList
+from ... import rebrickable_catalog
 from ...rebrickable_image import RebrickableImage
 from ...retired_list import BrickRetiredList
 from ...set_custom_field import BrickSetCustomField
@@ -178,6 +179,7 @@ def admin() -> str:
         'PARTS_FOLDER'
     )
 
+    open_catalog = request.args.get('open_catalog', None)
     open_image = request.args.get('open_image', None)
     open_instructions = request.args.get('open_instructions', None)
     open_logout = request.args.get('open_logout', None)
@@ -213,6 +215,7 @@ def admin() -> str:
         return section_name in default_expanded_sections
 
     # Apply configurable default expansion logic
+    open_catalog = should_expand('catalog', open_catalog)
     open_database = should_expand('database', request.args.get('open_database', None))
     open_image = should_expand('image', open_image)
     open_instructions = should_expand('instructions', open_instructions)
@@ -240,6 +243,11 @@ def admin() -> str:
         open_tag
     )
 
+    catalog_status = rebrickable_catalog.status()
+    catalog_row_count = catalog_status['row_count']
+    catalog_last_updated = rebrickable_catalog.human_time(catalog_status['last_updated'])  # noqa: E501
+    catalog_size = rebrickable_catalog.human_size()
+
     env_values, config_defaults, env_explicit_values, env_locked_values = get_env_values()
 
     # Check .env file location and set warnings
@@ -263,6 +271,9 @@ def admin() -> str:
     return render_template(
         'admin.html',
         configuration=BrickConfigurationList.list(),
+        catalog_row_count=catalog_row_count,
+        catalog_last_updated=catalog_last_updated,
+        catalog_size=catalog_size,
         env_values=env_values,
         config_defaults=config_defaults,
         env_explicit_values=env_explicit_values,
@@ -286,6 +297,7 @@ def admin() -> str:
         nil_minifigure_url=nil_minifigure_url,
         nil_part_name=nil_part_name,
         nil_part_url=nil_part_url,
+        open_catalog=open_catalog,
         open_database=open_database,
         open_image=open_image,
         open_instructions=open_instructions,
