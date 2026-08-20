@@ -19,6 +19,43 @@
           <a class="btn btn-primary" href="{{ url_for('instructions.download') }}"><i class="ri-download-line"></i> Download instructions</a>
           <a href="{{ url_for('admin.admin', open_instructions=true) }}" class="btn btn-light border" role="button"><i class="ri-refresh-line"></i> Refresh the instructions cache</a>
         </p>
+        <div class="px-2 pb-2 border-bottom">
+          <div id="bulk-instructions-fail" class="alert alert-danger d-none" role="alert"></div>
+          <div id="bulk-instructions-complete" class="alert alert-success d-none" role="alert"></div>
+          <p class="text-center mb-1">
+            <button id="bulk-instructions" type="button" class="btn btn-outline-primary">
+              <i class="ri-download-cloud-2-line"></i> Download missing instructions
+            </button>
+            <span id="bulk-instructions-status-icon" class="ms-1"></span><span id="bulk-instructions-status" class="ms-1"></span>
+          </p>
+          <p class="text-center mb-1">
+            Progress <span id="bulk-instructions-count"></span>
+            <span id="bulk-instructions-spinner" class="d-none">
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              <span class="visually-hidden" role="status">Loading...</span>
+            </span>
+          </p>
+          <div id="bulk-instructions-progress" class="progress" role="progressbar" aria-label="Bulk instructions download progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+            <div id="bulk-instructions-progress-bar" class="progress-bar" style="width: 0%"></div>
+          </div>
+          <p id="bulk-instructions-progress-message" class="text-center d-none"></p>
+        </div>
+        <script src="{{ url_for('static', filename='scripts/socket/bulk_instructions.js') }}"></script>
+        <script type="text/javascript">
+          document.addEventListener("DOMContentLoaded", () => {
+            new BrickBulkInstructionsSocket(
+              'bulk-instructions',
+              '{{ path }}',
+              '{{ namespace }}',
+              {
+                COMPLETE: '{{ messages['COMPLETE'] }}',
+                FAIL: '{{ messages['FAIL'] }}',
+                PROGRESS: '{{ messages['PROGRESS'] }}',
+                BULK_DOWNLOAD_INSTRUCTIONS: '{{ messages['BULK_DOWNLOAD_INSTRUCTIONS'] }}',
+              }
+            );
+          });
+        </script>
       {% endif %}
       {% with all=true %}
         {% include 'instructions/table.html' %}

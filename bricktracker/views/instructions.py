@@ -48,6 +48,9 @@ def list() -> str:
     return render_template(
         'instructions.html',
         table_collection=BrickInstructionsList().list(),
+        path=current_app.config['SOCKET_PATH'],
+        namespace=current_app.config['SOCKET_NAMESPACE'],
+        messages=MESSAGES,
     )
 
 
