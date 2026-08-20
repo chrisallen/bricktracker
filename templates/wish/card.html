@@ -4,6 +4,9 @@
 {% import 'macro/form.html' as form %}
 
 <div class="card mb-3 flex-fill {% if solo %}card-solo{% endif %}">
+  <div class="owner-avatar-stack">
+    {{ badge.owner_avatars(item, owners) }}
+  </div>
   {{ card.header(item, item.fields.name, solo=solo, identifier=item.fields.set) }}
   {{ card.image(item, solo=solo, last=last, caption=item.fields.name, alt=item.fields.set) }}
   <div class="card-body border-bottom-0 {% if not solo %}p-1{% endif %}">

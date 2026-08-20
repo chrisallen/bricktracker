@@ -45,6 +45,9 @@
               {% endif %}
             </td>
             <td>
+              <div class="d-inline-flex align-items-center">
+                {{ badge.owner_avatars(item, owners) }}
+              </div>
               {% for owner in owners %}
                 {{ badge.owner(item, owner) }}
               {% endfor %}

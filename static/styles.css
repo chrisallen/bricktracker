@@ -422,6 +422,31 @@ body.bulk-select-mode .bulk-select-check {
     padding-right: 2.4rem;
 }
 
+/* Stacked owner avatars, top-right of the card. Offset left of
+   .bulk-select-check's own top-right slot (and one z-index below it) so the
+   two never overlap when bulk-select mode is active. Empty when no assigned
+   owner has an avatar uploaded, so it never affects layout on its own. */
+.owner-avatar-stack {
+    position: absolute;
+    top: 0.5rem;
+    right: 2.5rem;
+    z-index: 4;
+    display: flex;
+    line-height: 1;
+}
+
+.owner-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--bs-body-bg);
+}
+
+.owner-avatar + .owner-avatar {
+    margin-left: -10px;
+}
+
 /* Selection ring drawn as an overlay so it paints above full-bleed children
    (cover image, badge row) instead of being hidden behind them. */
 #grid .card.bulk-selected::after {

@@ -66,6 +66,9 @@
     {% endfor %}
   {% endif %}
 >
+  <div class="owner-avatar-stack">
+    {{ badge.owner_avatars(item, brickset_owners) }}
+  </div>
   {{ card.header(item, item.fields.name, solo=solo, identifier=item.fields.set) }}
   {# When opt-in additional images are available, fold them into the cover as a carousel. #}
   {% set show_carousel = solo and sidecar_summary is defined and sidecar_summary and sidecar_summary.additional_images_enabled and sidecar_summary.additional_image_count and sidecar_summary.additional_image_count > 0 %}

@@ -63,6 +63,19 @@
   {{ badge(check=item.fields[owner.as_column()], solo=solo, last=last, color='light text-success-emphasis bg-success-subtle border border-success-subtle', icon='user-line', text=text, alt='Owner', tooltip=tooltip) }}
 {% endmacro %}
 
+{# Stacked circular avatars for the owners actually assigned to this item,
+   positioned by the caller's own .owner-avatar-stack wrapper (see
+   static/styles.css) - owners without an uploaded avatar are skipped
+   entirely, the existing text owner() badge above still covers them. #}
+{% macro owner_avatars(item, owners) %}
+  {% for owner in owners %}
+    {% if owner.fields.avatar and item.fields[owner.as_column()] %}
+      <img src="{{ url_for('data.serve_data_file', folder='avatars', filename=owner.fields.avatar) }}"
+        alt="{{ owner.fields.name }}" class="owner-avatar" data-bs-toggle="tooltip" title="{{ owner.fields.name }}">
+    {% endif %}
+  {% endfor %}
+{% endmacro %}
+
 {% macro print(item, solo=false, last=false, header=false) %}
   {% if item.fields.print %}
     {{ badge(url=item.url_for_print(), solo=solo, last=last, color='light border', icon='paint-brush-line', collapsible='Print') }}

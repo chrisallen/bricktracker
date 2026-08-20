@@ -10,6 +10,8 @@ from typing import Any, Final
 CONFIG: Final[list[dict[str, Any]]] = [
     {'n': 'AUTHENTICATION_PASSWORD', 'd': ''},
     {'n': 'AUTHENTICATION_KEY', 'd': ''},
+    {'n': 'AVATAR_ALLOWED_EXTENSIONS', 'd': ['.jpg', '.jpeg', '.png', '.webp'], 'c': list},  # noqa: E501
+    {'n': 'AVATARS_FOLDER', 'd': 'data/avatars'},
     # BrickLink minifigure links disabled - Rebrickable doesn't provide BrickLink minifigure IDs
     # {'n': 'BRICKLINK_LINK_MINIFIGURE_PATTERN', 'd': 'https://www.bricklink.com/v2/catalog/catalogitem.page?M={figure}'},  # noqa: E501
     {'n': 'BRICKLINK_LINK_PART_PATTERN', 'd': 'https://www.bricklink.com/v2/catalog/catalogitem.page?P={part}&C={color}'},  # noqa: E501
