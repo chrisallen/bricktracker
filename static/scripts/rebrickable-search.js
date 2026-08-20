@@ -113,6 +113,18 @@
                 return;
             }
 
+            // On Add Set, picking a result opens the queue modal (set its own
+            // metadata, then queue it in the background) instead of filling
+            // the single-item input - the Wishlist page has no such modal
+            // and keeps its existing fill-the-input behavior.
+            if (this.mode === 'add') {
+                const modal = document.getElementById('addQueueModal');
+                if (modal && window.bootstrap) {
+                    window.bootstrap.Modal.getOrCreateInstance(modal).show(card);
+                    return;
+                }
+            }
+
             this.targetInput.value = card.dataset.set;
             this.targetInput.scrollIntoView({ block: 'center' });
             this.targetInput.focus();

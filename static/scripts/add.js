@@ -15,7 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // so only wire it up here for the single add page to avoid a double init.
   if (addContainer.dataset.bulk === 'true') return;
 
-  new BrickSetSocket(
+  window.brick_set_socket = new BrickSetSocket(
     'add',
     addContainer.dataset.path,
     addContainer.dataset.namespace,

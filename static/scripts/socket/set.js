@@ -35,6 +35,14 @@ class BrickSetSocket extends BrickSocket {
         this.html_card_confirm = document.getElementById(`${id}-card-confirm`);
         this.html_card_dismiss = document.getElementById(`${id}-card-dismiss`);
 
+        // Queue (search-picked sets, each carrying its own metadata snapshot
+        // from the queue modal - independent of the page-level metadata
+        // fields above, which manual/bulk entry keep using as before)
+        this.queue = [];
+        this.queue_processing_item = undefined;
+        this.html_queue = document.getElementById(`${id}-queue`);
+        this.html_queue_list = document.getElementById(`${id}-queue-list`);
+
         if (this.html_button) {
             this.add_listener = this.html_button.addEventListener("click", ((bricksocket) => (e) => {
                 bricksocket.execute();
@@ -78,10 +86,23 @@ class BrickSetSocket extends BrickSocket {
     complete(data) {
         super.complete(data);
 
+        if (this.queue_processing_item) {
+            this.queue_item_done(this.queue_processing_item, data);
+            this.queue_processing_item = undefined;
+        }
+
         if (this.bulk) {
             // Import the next set
             this.import_set(true, undefined, true);
         }
+
+        // Deferred so this runs after the base class's own toggle(true) call
+        // (socket.js's COMPLETE handler calls it right after this method
+        // returns) - otherwise that re-enable would immediately undo the
+        // toggle(false) below if another queued item starts right away.
+        window.setTimeout(((bricksocket) => () => {
+            bricksocket.process_next_queued();
+        })(this), 0);
     }
 
     // Execute the action
@@ -106,6 +127,11 @@ class BrickSetSocket extends BrickSocket {
     fail(data) {
         super.fail(data);
 
+        if (this.queue_processing_item) {
+            this.queue_item_failed(this.queue_processing_item, data);
+            this.queue_processing_item = undefined;
+        }
+
         if (this.bulk && this.html_input) {
             if (this.set_list_last_set !== undefined) {
                 this.set_list.unshift(this.set_list_last_set);
@@ -114,6 +140,12 @@ class BrickSetSocket extends BrickSocket {
 
             this.html_input.value = this.set_list.join(', ');
         }
+
+        // See the matching comment in complete() - deferred past the base
+        // class's own toggle(true) call for the same reason.
+        window.setTimeout(((bricksocket) => () => {
+            bricksocket.process_next_queued();
+        })(this), 0);
     }
 
     // Import a set
@@ -236,6 +268,150 @@ class BrickSetSocket extends BrickSocket {
         } else {
             this.fail("Could not find the input field for the set number");
         }
+    }
+
+    // Read metadata field values from a given id prefix's own DOM elements
+    // (e.g. "queue" for the queue modal) - independent of the this.html_*
+    // refs above, which stay bound to the page-level ("add") fields only.
+    gather_metadata(prefix) {
+        const owners = [];
+        const owners_el = document.getElementById(`${prefix}-owners`);
+        if (owners_el) {
+            owners_el.querySelectorAll('input').forEach(input => {
+                if (input.checked) {
+                    owners.push(input.value);
+                }
+            });
+        }
+
+        const tags = [];
+        const tags_el = document.getElementById(`${prefix}-tags`);
+        if (tags_el) {
+            tags_el.querySelectorAll('input').forEach(input => {
+                if (input.checked) {
+                    tags.push(input.value);
+                }
+            });
+        }
+
+        const statuses = [];
+        const statuses_el = document.getElementById(`${prefix}-statuses`);
+        if (statuses_el) {
+            statuses_el.querySelectorAll('input').forEach(input => {
+                if (input.checked) {
+                    statuses.push(input.value);
+                }
+            });
+        }
+
+        const purchase_location_el = document.getElementById(`${prefix}-purchase-location`);
+        const storage_el = document.getElementById(`${prefix}-storage`);
+        const purchase_date_el = document.getElementById(`${prefix}-purchase-date`);
+        const purchase_price_el = document.getElementById(`${prefix}-purchase-price`);
+        const description_el = document.getElementById(`${prefix}-description`);
+        const box_art_el = document.getElementById(`${prefix}-box-art`);
+
+        return {
+            owners: owners,
+            purchase_date: purchase_date_el ? purchase_date_el.value : '',
+            purchase_location: purchase_location_el ? purchase_location_el.value : null,
+            purchase_price: purchase_price_el ? purchase_price_el.value : '',
+            statuses: statuses,
+            storage: storage_el ? storage_el.value : null,
+            tags: tags,
+            description: description_el ? description_el.value : '',
+            box_art: box_art_el ? box_art_el.checked : false
+        };
+    }
+
+    // Add a set (with its own metadata snapshot) to the background queue,
+    // rendering it immediately and kicking off processing if nothing else
+    // is currently importing.
+    enqueue(set, metadata) {
+        if (!this.html_queue_list) {
+            return;
+        }
+
+        const element = document.createElement('li');
+        element.className = 'list-group-item d-flex justify-content-between align-items-center';
+
+        const label = document.createElement('span');
+        label.textContent = set;
+
+        const status = document.createElement('span');
+        status.className = 'badge bg-secondary';
+        status.textContent = 'Queued';
+
+        element.append(label, status);
+        this.html_queue_list.appendChild(element);
+
+        if (this.html_queue) {
+            this.html_queue.classList.remove('d-none');
+        }
+
+        this.queue.push({ set: set, metadata: metadata, element: element, status: status });
+
+        this.process_next_queued();
+    }
+
+    // Start the next queued item, unless something else is already
+    // importing (only one IMPORT_SET should ever be in flight at a time -
+    // the server's progress counters are per-process, not per-request).
+    process_next_queued() {
+        if (this.disabled || this.queue.length === 0) {
+            return;
+        }
+
+        const item = this.queue.shift();
+        this.queue_processing_item = item;
+
+        item.status.className = 'badge bg-info';
+        item.status.textContent = 'Importing…';
+
+        this.toggle(false);
+        this.spinner(true);
+
+        this.socket.emit(this.messages.IMPORT_SET, {
+            set: item.set,
+            owners: item.metadata.owners,
+            purchase_date: item.metadata.purchase_date,
+            purchase_location: item.metadata.purchase_location,
+            purchase_price: item.metadata.purchase_price,
+            statuses: item.metadata.statuses,
+            storage: item.metadata.storage,
+            tags: item.metadata.tags,
+            description: item.metadata.description,
+            box_art: item.metadata.box_art,
+            refresh: false
+        });
+    }
+
+    // A queued item's import completed successfully
+    queue_item_done(item, data) {
+        item.status.className = 'badge bg-success';
+        item.status.textContent = 'Done';
+    }
+
+    // A queued item's import failed - offer a retry rather than silently
+    // dropping it, since the metadata the user set for it isn't lost.
+    queue_item_failed(item, data) {
+        item.status.className = 'badge bg-danger';
+        item.status.textContent = 'Failed';
+
+        const message = document.createElement('small');
+        message.className = 'text-danger ms-2';
+        message.textContent = data.message || '';
+
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn-sm btn-outline-secondary ms-2';
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', ((bricksocket, set, metadata, element) => () => {
+            element.remove();
+            bricksocket.enqueue(set, metadata);
+        })(this, item.set, item.metadata, item.element));
+
+        item.element.append(message, retry);
     }
 
     // Load a set
