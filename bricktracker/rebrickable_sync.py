@@ -55,11 +55,11 @@ def request_user_token(username: str, password: str, /) -> str:
 # "verify live state before writing" step - local sync-state records are
 # never trusted alone, since the list may have been edited manually on
 # Rebrickable's own site since the last sync.
-def get_set_list_sets(list_id: str, /) -> set:
+def get_set_list_sets(user_token: str, list_id: str, /) -> set:
     sets: set = set()
     url = '{base}/users/{token}/setlists/{list_id}/sets/'.format(
         base=REBRICKABLE_API_BASE,
-        token=current_app.config['REBRICKABLE_USER_TOKEN'],
+        token=user_token,
         list_id=list_id,
     )
     params = {'page_size': 1000}
@@ -99,12 +99,12 @@ def get_set_list_sets(list_id: str, /) -> set:
 
 
 # Add one set to a Set List
-def add_set_to_list(list_id: str, set_num: str, /) -> None:
+def add_set_to_list(user_token: str, list_id: str, set_num: str, /) -> None:
     try:
         response = requests.post(
             '{base}/users/{token}/setlists/{list_id}/sets/'.format(
                 base=REBRICKABLE_API_BASE,
-                token=current_app.config['REBRICKABLE_USER_TOKEN'],
+                token=user_token,
                 list_id=list_id,
             ),
             headers=_headers(),
@@ -120,15 +120,24 @@ def add_set_to_list(list_id: str, set_num: str, /) -> None:
         ))
 
 
-# Record a sync attempt's outcome for one item (kind: 'owned_set' |
-# 'wishlist', reference: a set number). error=None means success.
-def record_sync_state(kind: str, reference: str, /, *, error: str = None) -> None:
+# Record a sync attempt's outcome for one item of one user's account
+# (kind: 'owned_set' | 'wishlist', reference: a set number). error=None
+# means success.
+def record_sync_state(
+    user_id: str,
+    kind: str,
+    reference: str,
+    /,
+    *,
+    error: str = None,
+) -> None:
     now = _now()
 
     BrickSQL().execute_and_commit(
         'rebrickable_sync/upsert',
         parameters={
             'id': str(uuid.uuid4()),
+            'user_id': user_id,
             'kind': kind,
             'reference': reference,
             'last_synced_at': None if error else now,

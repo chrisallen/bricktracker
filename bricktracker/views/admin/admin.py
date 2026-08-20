@@ -182,7 +182,6 @@ def admin() -> str:
         'PARTS_FOLDER'
     )
 
-    open_rebrickable_sync = request.args.get('open_rebrickable_sync', None)
     open_catalog = request.args.get('open_catalog', None)
     open_user = request.args.get('open_user', None)
     open_image = request.args.get('open_image', None)
@@ -220,7 +219,6 @@ def admin() -> str:
         return section_name in default_expanded_sections
 
     # Apply configurable default expansion logic
-    open_rebrickable_sync = should_expand('rebrickable_sync', open_rebrickable_sync)  # noqa: E501
     open_catalog = should_expand('catalog', open_catalog)
     open_user = should_expand('user', open_user)
     open_database = should_expand('database', request.args.get('open_database', None))
@@ -306,8 +304,6 @@ def admin() -> str:
         nil_minifigure_url=nil_minifigure_url,
         nil_part_name=nil_part_name,
         nil_part_url=nil_part_url,
-        open_rebrickable_sync=open_rebrickable_sync,
-        rebrickable_sync_error=request.args.get('rebrickable_sync_error'),
         open_catalog=open_catalog,
         open_user=open_user,
         open_database=open_database,

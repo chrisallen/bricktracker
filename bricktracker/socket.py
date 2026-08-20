@@ -1,22 +1,23 @@
 import logging
 from typing import Any, Final, Tuple
 
-from flask import current_app, Flask, request
+from flask import Flask, request
+from flask_login import current_user
 from flask_socketio import SocketIO
 
 from . import bulk_instructions
 from . import rebrickable_sync
 from .configuration_list import BrickConfigurationList
+from .exceptions import ErrorException
 from .instructions import BrickInstructions
 from .instructions_list import BrickInstructionsList
 from .peeron_instructions import PeeronInstructions, PeeronPage, get_peeron_download_delay
 from .peeron_pdf import PeeronPDF
 from .set import BrickSet
-from .socket_decorator import admin_socket, authenticated_socket, rebrickable_socket
+from .socket_decorator import authenticated_socket, rebrickable_socket
 from .sql import BrickSQL
 from .sql import close as sql_close
 from .telemetry import BrickTelemetry
-from .wish_list import BrickWishList
 
 logger = logging.getLogger(__name__)
 
@@ -296,48 +297,74 @@ class BrickSocket(object):
                 self.complete(message=summary)
 
         @self.socket.on(MESSAGES['SYNC_REBRICKABLE'], namespace=self.namespace)
-        @admin_socket(self)
+        @authenticated_socket(self)
         def sync_rebrickable(data: dict[str, Any], /) -> None:
+            user = current_user
+            owner_id = user.fields.owner_id
+
             try:
                 BrickConfigurationList.error_unless_is_set('REBRICKABLE_API_KEY')  # noqa: E501
-                BrickConfigurationList.error_unless_is_set('REBRICKABLE_USER_TOKEN')  # noqa: E501
-                BrickConfigurationList.error_unless_is_set('REBRICKABLE_OWNED_SET_LIST_ID')  # noqa: E501
-                BrickConfigurationList.error_unless_is_set('REBRICKABLE_WISHLIST_LIST_ID')  # noqa: E501
+
+                if not owner_id:
+                    raise ErrorException('Your account is not linked to an Owner tag')  # noqa: E501
+
+                if not user.fields.rebrickable_user_token:
+                    raise ErrorException('Rebrickable account not connected')
+
+                if (
+                    not user.fields.rebrickable_owned_set_list_id
+                    and not user.fields.rebrickable_wishlist_list_id
+                ):
+                    raise ErrorException('No Rebrickable Set List configured')  # noqa: E501
             except Exception as e:
-                self.fail(message='{error} Connect your Rebrickable account in Admin first.'.format(  # noqa: E501
+                self.fail(message='{error}. Connect your Rebrickable account on the My Account page first.'.format(  # noqa: E501
                     error=e,
                 ))
                 return
 
+            user_token = user.fields.rebrickable_user_token
+
             try:
-                rows = BrickSQL().fetchall('statistics/set_numbers')
+                rows = BrickSQL().fetchall(
+                    'rebrickable_sync/owned_set_numbers_by_owner',
+                    owner_id=owner_id,
+                )
                 owned_sets = sorted({row['set'] for row in rows})
             except Exception:
                 owned_sets = []
 
             try:
-                wishlist_sets = sorted({
-                    item.fields.set for item in BrickWishList().all()
-                })
+                rows = BrickSQL().fetchall(
+                    'rebrickable_sync/wishlist_set_numbers_by_owner',
+                    owner_id=owner_id,
+                )
+                wishlist_sets = sorted({row['set'] for row in rows})
             except Exception:
                 wishlist_sets = []
 
-            # (kind, list_id, local set numbers to make sure are present)
+            # (kind, list_id, local set numbers to make sure are present) -
+            # a kind is skipped entirely if this user hasn't configured a
+            # list id for it, rather than failing the whole sync.
             targets = [
                 (
                     'owned_set',
-                    current_app.config['REBRICKABLE_OWNED_SET_LIST_ID'],
+                    user.fields.rebrickable_owned_set_list_id,
                     owned_sets,
                 ),
                 (
                     'wishlist',
-                    current_app.config['REBRICKABLE_WISHLIST_LIST_ID'],
+                    user.fields.rebrickable_wishlist_list_id,
                     wishlist_sets,
                 ),
             ]
+            targets = [
+                (kind, list_id, sets)
+                for kind, list_id, sets in targets
+                if list_id
+            ]
 
             self.progress_count = 0
-            self.update_total(len(owned_sets) + len(wishlist_sets))
+            self.update_total(sum(len(sets) for _, _, sets in targets))
 
             added = {'owned_set': 0, 'wishlist': 0}
             already_present = {'owned_set': 0, 'wishlist': 0}
@@ -348,12 +375,14 @@ class BrickSocket(object):
                 # the user may have edited the list manually since the last
                 # sync, so locally-cached sync state is never trusted alone.
                 try:
-                    live_sets = rebrickable_sync.get_set_list_sets(list_id)
+                    live_sets = rebrickable_sync.get_set_list_sets(
+                        user_token, list_id,
+                    )
                 except Exception as e:
                     for set_number in local_sets:
                         failed.append((kind, set_number, str(e)))
                         rebrickable_sync.record_sync_state(
-                            kind, set_number, error=str(e),
+                            user.fields.id, kind, set_number, error=str(e),
                         )
                     continue
 
@@ -365,17 +394,23 @@ class BrickSocket(object):
 
                     if set_number in live_sets:
                         already_present[kind] += 1
-                        rebrickable_sync.record_sync_state(kind, set_number)
+                        rebrickable_sync.record_sync_state(
+                            user.fields.id, kind, set_number,
+                        )
                         continue
 
                     try:
-                        rebrickable_sync.add_set_to_list(list_id, set_number)
+                        rebrickable_sync.add_set_to_list(
+                            user_token, list_id, set_number,
+                        )
                         added[kind] += 1
-                        rebrickable_sync.record_sync_state(kind, set_number)
+                        rebrickable_sync.record_sync_state(
+                            user.fields.id, kind, set_number,
+                        )
                     except Exception as e:
                         failed.append((kind, set_number, str(e)))
                         rebrickable_sync.record_sync_state(
-                            kind, set_number, error=str(e),
+                            user.fields.id, kind, set_number, error=str(e),
                         )
 
                     # A courtesy delay between writes, matching the rebrick
