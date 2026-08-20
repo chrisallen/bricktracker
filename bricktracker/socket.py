@@ -1,18 +1,22 @@
 import logging
 from typing import Any, Final, Tuple
 
-from flask import Flask, request
+from flask import current_app, Flask, request
 from flask_socketio import SocketIO
 
 from . import bulk_instructions
+from . import rebrickable_sync
+from .configuration_list import BrickConfigurationList
 from .instructions import BrickInstructions
 from .instructions_list import BrickInstructionsList
 from .peeron_instructions import PeeronInstructions, PeeronPage, get_peeron_download_delay
 from .peeron_pdf import PeeronPDF
 from .set import BrickSet
-from .socket_decorator import authenticated_socket, rebrickable_socket
+from .socket_decorator import admin_socket, authenticated_socket, rebrickable_socket
+from .sql import BrickSQL
 from .sql import close as sql_close
 from .telemetry import BrickTelemetry
+from .wish_list import BrickWishList
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +27,7 @@ MESSAGES: Final[dict[str, str]] = {
     'CREATE_LOT': 'create_lot',
     'CREATE_BULK_INDIVIDUAL_PARTS': 'create_bulk_individual_parts',
     'BULK_DOWNLOAD_INSTRUCTIONS': 'bulk_download_instructions',
+    'SYNC_REBRICKABLE': 'sync_rebrickable',
     'DISCONNECT': 'disconnect',
     'DOWNLOAD_INSTRUCTIONS': 'download_instructions',
     'DOWNLOAD_PEERON_PAGES': 'download_peeron_pages',
@@ -289,6 +294,115 @@ class BrickSocket(object):
                 ))
             else:
                 self.complete(message=summary)
+
+        @self.socket.on(MESSAGES['SYNC_REBRICKABLE'], namespace=self.namespace)
+        @admin_socket(self)
+        def sync_rebrickable(data: dict[str, Any], /) -> None:
+            try:
+                BrickConfigurationList.error_unless_is_set('REBRICKABLE_API_KEY')  # noqa: E501
+                BrickConfigurationList.error_unless_is_set('REBRICKABLE_USER_TOKEN')  # noqa: E501
+                BrickConfigurationList.error_unless_is_set('REBRICKABLE_OWNED_SET_LIST_ID')  # noqa: E501
+                BrickConfigurationList.error_unless_is_set('REBRICKABLE_WISHLIST_LIST_ID')  # noqa: E501
+            except Exception as e:
+                self.fail(message='{error} Connect your Rebrickable account in Admin first.'.format(  # noqa: E501
+                    error=e,
+                ))
+                return
+
+            try:
+                rows = BrickSQL().fetchall('statistics/set_numbers')
+                owned_sets = sorted({row['set'] for row in rows})
+            except Exception:
+                owned_sets = []
+
+            try:
+                wishlist_sets = sorted({
+                    item.fields.set for item in BrickWishList().all()
+                })
+            except Exception:
+                wishlist_sets = []
+
+            # (kind, list_id, local set numbers to make sure are present)
+            targets = [
+                (
+                    'owned_set',
+                    current_app.config['REBRICKABLE_OWNED_SET_LIST_ID'],
+                    owned_sets,
+                ),
+                (
+                    'wishlist',
+                    current_app.config['REBRICKABLE_WISHLIST_LIST_ID'],
+                    wishlist_sets,
+                ),
+            ]
+
+            self.progress_count = 0
+            self.update_total(len(owned_sets) + len(wishlist_sets))
+
+            added = {'owned_set': 0, 'wishlist': 0}
+            already_present = {'owned_set': 0, 'wishlist': 0}
+            failed: list[Tuple[str, str, str]] = []
+
+            for kind, list_id, local_sets in targets:
+                # Always verify live Rebrickable-side state before writing -
+                # the user may have edited the list manually since the last
+                # sync, so locally-cached sync state is never trusted alone.
+                try:
+                    live_sets = rebrickable_sync.get_set_list_sets(list_id)
+                except Exception as e:
+                    for set_number in local_sets:
+                        failed.append((kind, set_number, str(e)))
+                        rebrickable_sync.record_sync_state(
+                            kind, set_number, error=str(e),
+                        )
+                    continue
+
+                for set_number in local_sets:
+                    self.auto_progress(message='Syncing {set} ({kind})'.format(  # noqa: E501
+                        set=set_number,
+                        kind=kind,
+                    ))
+
+                    if set_number in live_sets:
+                        already_present[kind] += 1
+                        rebrickable_sync.record_sync_state(kind, set_number)
+                        continue
+
+                    try:
+                        rebrickable_sync.add_set_to_list(list_id, set_number)
+                        added[kind] += 1
+                        rebrickable_sync.record_sync_state(kind, set_number)
+                    except Exception as e:
+                        failed.append((kind, set_number, str(e)))
+                        rebrickable_sync.record_sync_state(
+                            kind, set_number, error=str(e),
+                        )
+
+                    # A courtesy delay between writes, matching the rebrick
+                    # library's own internal pacing - no per-request delay
+                    # config exists for this app-to-Rebrickable direction.
+                    self.socket.sleep(1.1)
+
+            summary = (
+                'Owned sets: {owned_added} added, {owned_present} already present. '  # noqa: E501
+                'Wishlist: {wish_added} added, {wish_present} already present.'  # noqa: E501
+            ).format(
+                owned_added=added['owned_set'],
+                owned_present=already_present['owned_set'],
+                wish_added=added['wishlist'],
+                wish_present=already_present['wishlist'],
+            )
+
+            if failed:
+                summary += ' {count} failed:'.format(count=len(failed))
+                summary += '<ul class="mb-0 mt-1">' + ''.join(
+                    '<li>{kind} {set}: {error}</li>'.format(
+                        kind=k, set=s, error=e,
+                    )
+                    for k, s, e in failed
+                ) + '</ul>'
+
+            self.complete(message=summary)
 
         @self.socket.on(MESSAGES['IMPORT_SET'], namespace=self.namespace)
         @rebrickable_socket(self)

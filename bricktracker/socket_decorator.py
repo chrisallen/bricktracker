@@ -3,6 +3,7 @@ from threading import Thread
 from typing import Callable, ParamSpec, TYPE_CHECKING, Union
 
 from flask import copy_current_request_context
+from flask_login import current_user
 
 from .configuration_list import BrickConfigurationList
 from .login import LoginManager
@@ -30,6 +31,33 @@ def authenticated_socket(
             # Needs to be authenticated
             if LoginManager.is_not_authenticated():
                 self.fail(message='You need to be authenticated')
+                return
+
+            # Apply threading
+            if threaded:
+                return threaded_socket(self)(function)(*args, **kwargs)
+            else:
+                return function(*args, **kwargs)
+
+        return wrapper
+    return outer
+
+
+# Fail if not authenticated as an admin
+def admin_socket(
+    self: 'BrickSocket',
+    /,
+    *,
+    threaded: bool = True,
+) -> Callable[[SocketCallable], SocketCallable]:
+    def outer(function: SocketCallable, /) -> SocketCallable:
+        @wraps(function)
+        # Authentication is checked first, since current_user has no
+        # .fields when anonymous
+        @authenticated_socket(self, threaded=False)
+        def wrapper(*args, **kwargs) -> SocketReturn:
+            if not current_user.fields.is_admin:
+                self.fail(message='You need to be an admin')
                 return
 
             # Apply threading
