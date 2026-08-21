@@ -23,6 +23,7 @@ def account() -> str:
     return render_template(
         'account.html',
         error=request.args.get('error'),
+        info=request.args.get('info'),
         path=current_app.config['SOCKET_PATH'],
         namespace=current_app.config['SOCKET_NAMESPACE'],
         messages=MESSAGES,
@@ -45,9 +46,40 @@ def connect_rebrickable() -> Response:
 
     user: BrickUser = current_user  # type: ignore[assignment]
 
-    # If a list id is already configured, validate the token actually
-    # works end-to-end with one cheap real call, rather than declaring
-    # success on credentials that turn out not to work for syncing.
+    # Try to auto-fill the two Set List ids by matching their names -
+    # only when the match is unambiguous (exactly one list named "Owned"
+    # or "Wishlist"), and only when the field is still empty, so
+    # reconnecting never silently overwrites a deliberate manual entry.
+    try:
+        set_lists = rebrickable_sync.get_user_set_lists(token)
+    except Exception:
+        set_lists = []
+
+    detected = []
+
+    if not user.fields.rebrickable_owned_set_list_id:
+        owned_id = rebrickable_sync.find_unique_list_id_by_name(
+            set_lists, 'Owned',
+        )
+        if owned_id:
+            user.update_field(
+                'rebrickable_owned_set_list_id', value=owned_id,
+            )
+            detected.append('owned sets')
+
+    if not user.fields.rebrickable_wishlist_list_id:
+        wishlist_id = rebrickable_sync.find_unique_list_id_by_name(
+            set_lists, 'Wishlist',
+        )
+        if wishlist_id:
+            user.update_field(
+                'rebrickable_wishlist_list_id', value=wishlist_id,
+            )
+            detected.append('wishlist')
+
+    # If a list id is now configured, validate the token actually works
+    # end-to-end with one cheap real call, rather than declaring success
+    # on credentials that turn out not to work for syncing.
     list_id = (
         user.fields.rebrickable_owned_set_list_id
         or user.fields.rebrickable_wishlist_list_id
@@ -58,7 +90,20 @@ def connect_rebrickable() -> Response:
 
     user.update_field('rebrickable_user_token', value=token)
 
-    return redirect(url_for('account.account'))
+    info = None
+
+    if detected:
+        info = 'Auto-detected your {lists} Set List{plural} by name.'.format(  # noqa: E501
+            lists=' and '.join(detected),
+            plural='s' if len(detected) > 1 else '',
+        )
+    elif not (
+        user.fields.rebrickable_owned_set_list_id
+        or user.fields.rebrickable_wishlist_list_id
+    ):
+        info = 'Could not auto-detect your Set Lists by name - enter the ids below manually.'  # noqa: E501
+
+    return redirect(url_for('account.account', info=info))
 
 
 # Disconnect - clears the stored token (e.g. to reconnect a different

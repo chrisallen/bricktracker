@@ -14,6 +14,7 @@
         </div>
         <div class="card-body">
           {% if error %}<div class="alert alert-danger" role="alert"><strong>Error:</strong> {{ error }}.</div>{% endif %}
+          {% if info %}<div class="alert alert-info" role="alert"><i class="ri-information-line"></i> {{ info }}</div>{% endif %}
 
           <h5 class="border-bottom">Account</h5>
           <p>

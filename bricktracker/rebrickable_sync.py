@@ -81,8 +81,9 @@ def get_set_list_sets(user_token: str, list_id: str, /) -> set:
             ))
 
         for result in data.get('results', []):
-            # Exact response shape (top-level set_num vs a nested "set"
-            # object) wasn't confirmed from docs alone - handle both.
+            # Confirmed live against a real account: set_num is nested
+            # under a "set" object, not top-level - the top-level check
+            # is kept as a harmless fallback in case that ever changes.
             set_num = result.get('set_num')
 
             if not set_num and isinstance(result.get('set'), dict):
@@ -96,6 +97,59 @@ def get_set_list_sets(user_token: str, list_id: str, /) -> set:
         params = None
 
     return sets
+
+
+# Every Set List a user has (id + name), for auto-matching the "Owned"/
+# "Wishlist" list ids by name right after connecting, so they don't have
+# to be found manually in each list's URL. Confirmed live against a real
+# account: each result has top-level "id" and "name" fields.
+def get_user_set_lists(user_token: str, /) -> list:
+    lists: list = []
+    url = '{base}/users/{token}/setlists/'.format(
+        base=REBRICKABLE_API_BASE,
+        token=user_token,
+    )
+    params = {'page_size': 100}
+
+    while url:
+        try:
+            response = requests.get(
+                url,
+                headers=_headers(),
+                params=params,
+                timeout=15,
+            )
+            response.raise_for_status()
+            data = response.json()
+        except Exception as e:
+            raise ErrorException('Could not read your Rebrickable Set Lists: {error}'.format(  # noqa: E501
+                error=e,
+            ))
+
+        for result in data.get('results', []):
+            list_id = result.get('id')
+            name = result.get('name')
+
+            if list_id is not None and name:
+                lists.append({'id': str(list_id), 'name': name})
+
+        url = data.get('next')
+        params = None
+
+    return lists
+
+
+# The id of the one Set List named `name` (case-insensitive, exact match),
+# or None if there isn't exactly one match. Zero matches or several
+# same-named lists are both treated as "ambiguous, let the user enter the
+# id manually" rather than guessing.
+def find_unique_list_id_by_name(set_lists: list, name: str, /) -> str:
+    matches = [
+        entry['id'] for entry in set_lists
+        if entry['name'].strip().lower() == name.strip().lower()
+    ]
+
+    return matches[0] if len(matches) == 1 else None
 
 
 # Add one set to a Set List
