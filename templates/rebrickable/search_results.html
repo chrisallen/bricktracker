@@ -12,8 +12,8 @@
   <div class="row row-cols-1 row-cols-md-2 g-2">
     {% for result in results %}
       <div class="col">
-        <div class="card h-100 rebrickable-search-result" role="button"
-          data-rebrickable-search-pick
+        <div class="card h-100 rebrickable-search-result" {% if mode != 'discover' %}role="button"{% endif %}
+          {% if mode != 'discover' %}data-rebrickable-search-pick{% endif %}
           data-set="{{ result.set_num }}"
           data-name="{{ result.name }}"
           data-image="{{ url_for('rebrickable_search.thumbnail', set_num=result.set_num) }}"
@@ -47,6 +47,17 @@
                   <span class="badge text-bg-warning fw-normal"><i class="ri-error-warning-line"></i> You own {{ result.already_owned }}</span>
                 {% elif mode == 'wish' and result.already_wished %}
                   <span class="badge text-bg-warning fw-normal"><i class="ri-error-warning-line"></i> Already on wishlist</span>
+                {% elif mode == 'discover' %}
+                  {% if result.already_owned > 0 %}
+                    <span class="badge text-bg-warning fw-normal"><i class="ri-error-warning-line"></i> You own {{ result.already_owned }}</span>
+                  {% endif %}
+                  {% if result.already_wished %}
+                    <span class="badge text-bg-warning fw-normal"><i class="ri-error-warning-line"></i> On wishlist</span>
+                  {% endif %}
+                  <div class="mt-2">
+                    <button type="button" class="btn btn-sm btn-primary" data-discover-add><i class="ri-add-circle-line"></i> Add</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-discover-wish><i class="ri-gift-line"></i> Wishlist</button>
+                  </div>
                 {% endif %}
               </div>
             </div>

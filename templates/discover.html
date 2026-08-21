@@ -1,0 +1,86 @@
+{% import 'macro/set_metadata_fields.html' as set_metadata_fields with context %}
+
+{% extends 'base.html' %}
+
+{% block title %} - Discover{% endblock %}
+
+{% block main %}
+<div class="container-fluid">
+  <div class="card mb-3">
+    <div class="card-header">
+      <h5 class="mb-0"><i class="ri-compass-3-line"></i> Discover Sets</h5>
+    </div>
+    <div class="card-body">
+      <p class="text-muted">Browse Rebrickable's catalog by theme and/or year - no name needed. Pick a result to add it to your collection or your wishlist.</p>
+
+      {% with id='discover', mode='discover', target='discover-target' %}
+        {% include 'macro/rebrickable_search.html' %}
+      {% endwith %}
+
+      <div id="discover-fail" class="alert alert-danger d-none" role="alert"></div>
+      <div id="discover-complete" class="alert alert-success d-none" role="alert"></div>
+
+      <div class="mb-3">
+        <p>
+          Progress <span id="discover-count"></span>
+          <span id="discover-spinner" class="d-none">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span class="visually-hidden" role="status">Loading...</span>
+          </span>
+        </p>
+        <div id="discover-progress" class="progress" role="progressbar" aria-label="Discover import progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+          <div id="discover-progress-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <p id="discover-progress-message" class="text-center d-none"></p>
+      </div>
+
+      <div id="discover-queue" class="mb-3 d-none">
+        <h6 class="border-bottom mt-2">Queue</h6>
+        <ul id="discover-queue-list" class="list-group"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add-to-my-sets modal - mirrors Add Set's own queue modal (Feature 1b) -->
+  <div class="modal fade" id="discoverQueueModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title mb-0">
+            <span class="badge text-bg-secondary fw-normal"><i class="ri-hashtag"></i> <span id="discover-queue-modal-set"></span></span>
+            <span id="discover-queue-modal-name"></span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          {% if sidecar_enabled %}
+          <div class="form-check mb-2">
+            <input type="checkbox" class="form-check-input" id="queue-box-art">
+            <label class="form-check-label" for="queue-box-art">Use box art as cover (if available)</label>
+          </div>
+          {% endif %}
+          <div class="accordion" id="queue-metadata">
+            {{ set_metadata_fields.fields('queue', 'queue-metadata') }}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="discover-queue-modal-confirm"><i class="ri-add-circle-line"></i> Add to queue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="discover-data" class="d-none"
+  data-path="{{ path }}"
+  data-namespace="{{ namespace }}"
+  data-msg-complete="{{ messages['COMPLETE'] }}"
+  data-msg-fail="{{ messages['FAIL'] }}"
+  data-msg-import-set="{{ messages['IMPORT_SET'] }}"
+  data-msg-load-set="{{ messages['LOAD_SET'] }}"
+  data-msg-progress="{{ messages['PROGRESS'] }}"
+  data-msg-set-loaded="{{ messages['SET_LOADED'] }}"
+  data-msg-minifigure-loaded="{{ messages['MINIFIGURE_LOADED'] }}">
+</div>
+{% endblock %}

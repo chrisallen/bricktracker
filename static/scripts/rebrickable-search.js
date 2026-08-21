@@ -103,6 +103,28 @@
                 return;
             }
 
+            // Discover results have two explicit actions instead of one
+            // whole-card pick - "Add" opens the same queue modal Add Set's
+            // own search uses, "Wishlist" is an immediate AJAX add (no
+            // modal, matching the Wishlist page's own add flow).
+            if (this.mode === 'discover') {
+                const addButton = e.target.closest('[data-discover-add]');
+                if (addButton) {
+                    const card = addButton.closest('.rebrickable-search-result');
+                    const modal = document.getElementById('discoverQueueModal');
+                    if (modal && card && window.bootstrap) {
+                        window.bootstrap.Modal.getOrCreateInstance(modal).show(card);
+                    }
+                    return;
+                }
+
+                const wishButton = e.target.closest('[data-discover-wish]');
+                if (wishButton && window.discoverAddToWishlist) {
+                    window.discoverAddToWishlist(wishButton);
+                }
+                return;
+            }
+
             const card = e.target.closest('[data-rebrickable-search-pick]');
             if (!card) {
                 return;

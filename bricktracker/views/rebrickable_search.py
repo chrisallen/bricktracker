@@ -83,9 +83,10 @@ def search() -> str:
         already_owned = 0
         already_wished = False
 
-        if mode == 'add':
+        if mode in ('add', 'discover'):
             already_owned = BrickSetList.count_by_set(set_number)
-        elif mode == 'wish':
+
+        if mode in ('wish', 'discover'):
             try:
                 BrickWish().select_specific(set_number)
                 already_wished = True

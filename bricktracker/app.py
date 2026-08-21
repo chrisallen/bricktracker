@@ -39,6 +39,7 @@ from bricktracker.views.admin.tag import admin_tag_page
 from bricktracker.views.admin.tasks import admin_tasks_page
 from bricktracker.views.admin.theme import admin_theme_page
 from bricktracker.views.data import data_page
+from bricktracker.views.discover import discover_page
 from bricktracker.views.error import error_404
 from bricktracker.views.index import index_page
 from bricktracker.views.individual_minifigure import individual_minifigure_page
@@ -203,6 +204,7 @@ def setup_app(app: Flask) -> None:
     # Register app routes
     app.register_blueprint(add_page)
     app.register_blueprint(data_page)
+    app.register_blueprint(discover_page)
     app.register_blueprint(index_page)
     app.register_blueprint(individual_minifigure_page)
     app.register_blueprint(individual_part_page)

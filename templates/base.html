@@ -182,8 +182,11 @@
     {% if request.endpoint in ['add.add', 'add.bulk'] %}
     <script src="{{ url_for('static', filename='scripts/add.js') }}"></script>
     {% endif %}
-    {% if request.endpoint in ['add.add', 'wish.list'] %}
+    {% if request.endpoint in ['add.add', 'wish.list', 'discover.discover'] %}
     <script src="{{ url_for('static', filename='scripts/rebrickable-search.js') }}"></script>
+    {% endif %}
+    {% if request.endpoint == 'discover.discover' %}
+    <script src="{{ url_for('static', filename='scripts/discover.js') }}"></script>
     {% endif %}
     {% if request.endpoint == 'wish.list' %}
     <script src="{{ url_for('static', filename='scripts/wish.js') }}"></script>
