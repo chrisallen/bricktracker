@@ -91,9 +91,8 @@ def do_setup() -> Response:
         raise
 
     # These are normally restart-required Static Settings; the wizard
-    # patches the live app config directly (same precedent as
-    # admin.telemetry_consent_enable) so the admin who just set them up
-    # doesn't need to restart the container to use their own settings.
+    # patches the live app config directly so the admin who just set them
+    # up doesn't need to restart the container to use their own settings.
     config_manager = ConfigManager()
     app = current_app._get_current_object()
 

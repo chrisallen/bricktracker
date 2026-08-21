@@ -21,7 +21,6 @@ from ... import task_status
 from ...exceptions import ErrorException
 from ...reload import reload
 from ...sql_integrity import BrickIntegrityCheck
-from ...telemetry import BrickTelemetry
 from ...sql_migration_list import BrickSQLMigrationList
 from ...sql import BrickSQL
 from ..upload import upload_helper
@@ -134,10 +133,6 @@ def do_drop() -> Response:
 )
 def do_upgrade() -> Response:
     BrickSQL(failsafe=True).upgrade()
-
-    # Schema version just changed, so report it again rather than waiting
-    # for the next opportunistic collection-stats send.
-    BrickTelemetry.send_installation_info()
 
     reload()
 
