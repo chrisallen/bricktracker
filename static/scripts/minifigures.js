@@ -1,8 +1,10 @@
 // Minifigures page functionality - now uses shared functions
 
-// Check if we're in pagination mode (server-side) or original mode (client-side)
+// Check if we're in pagination mode (server-side) or original mode (client-side).
+// The grid view (BK_MINIFIGURES_GRID_VIEW) renders a div#table instead of the
+// table#minifigures element, so both are checked here.
 function isPaginationMode() {
-  const tableElement = document.querySelector('#minifigures');
+  const tableElement = document.querySelector('#minifigures, #table');
   return tableElement && tableElement.getAttribute('data-table') === 'false';
 }
 
@@ -60,21 +62,32 @@ function initializeIndividualsFilter() {
 
 // Initialize minifigures page
 document.addEventListener("DOMContentLoaded", () => {
-  // Use shared table page initialization (search, sort buttons, collapsible states)
-  window.initializeTablePage({
-    pagePrefix: 'minifigures',
-    tableId: 'minifigures',
-    tableInstanceGlobal: 'brickTableInstance',
-    sortColumnMap: {
-      'name': 1,
-      'parts': 2,
-      'quantity': 3,
-      'missing': 4,
-      'damaged': 5,
-      'sets': 6
-    },
-    hasColorDropdown: false
-  });
+  // Grid view (BK_MINIFIGURES_GRID_VIEW) renders cards instead of a
+  // <table>, so the shared table-page search/sort wiring (built around a
+  // real <table> element and a Simple-DataTables instance) doesn't apply.
+  // The grid's own search/sort/filter is instead wired generically by
+  // setup_grids() (see static/scripts/grid/grid.js), which already runs
+  // globally on every page.
+  if (document.querySelector('table#minifigures')) {
+    // Use shared table page initialization (search, sort buttons, collapsible states)
+    window.initializeTablePage({
+      pagePrefix: 'minifigures',
+      tableId: 'minifigures',
+      tableInstanceGlobal: 'brickTableInstance',
+      sortColumnMap: {
+        'name': 1,
+        'parts': 2,
+        'quantity': 3,
+        'missing': 4,
+        'damaged': 5,
+        'sets': 6
+      },
+      hasColorDropdown: false
+    });
+  } else {
+    // Grid mode still needs the collapsible sort/filter panels initialized.
+    initializePageCollapsibleStates('minifigures');
+  }
 
   // Initialize individuals filter
   initializeIndividualsFilter();

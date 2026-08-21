@@ -44,6 +44,7 @@ LIVE_CHANGEABLE_VARS: Final[List[str]] = [
     'BK_SETS_PAGINATION_SIZE_DESKTOP',
     'BK_SETS_PAGINATION_SIZE_MOBILE',
     'BK_SETS_CONSOLIDATION',
+    'BK_MINIFIGURES_GRID_VIEW',
     'BK_RANDOM',
     'BK_REBRICKABLE_LINKS',
     'BK_SHOW_GRID_FILTERS',
@@ -238,7 +239,7 @@ class ConfigManager:
             except (ValueError, TypeError):
                 return 0
         # Boolean variables - More specific patterns to avoid conflicts
-        if any(keyword in var_name.lower() for keyword in ['hide_', 'disable_', 'server_side_pagination', '_links', 'random', 'skip_', 'show_', 'use_', '_consolidation', '_charts', '_expanded', 'auto_fetch']):
+        if any(keyword in var_name.lower() for keyword in ['hide_', 'disable_', 'server_side_pagination', '_links', 'random', 'skip_', 'show_', 'use_', '_consolidation', '_charts', '_expanded', 'auto_fetch', '_grid_view']):
             if isinstance(value, str):
                 return value.lower() in ('true', '1', 'yes', 'on')
             return bool(value)
@@ -363,6 +364,7 @@ class ConfigManager:
             'BK_HIDE_TABLE_CHECKED_PARTS': 'Hide the "Checked" column in parts tables',
             'BK_HIDE_WISHES': 'Hide the "Wishes" menu entry',
             'BK_SETS_CONSOLIDATION': 'Enable set consolidation/grouping functionality',
+            'BK_MINIFIGURES_GRID_VIEW': 'Show minifigures as a card grid instead of a table',  # noqa: E501
             'BK_SHOW_GRID_FILTERS': 'Show filter options on grids by default',
             'BK_SHOW_GRID_SORT': 'Show sort options on grids by default',
             'BK_SKIP_SPARE_PARTS': 'Skip importing spare parts when downloading sets from Rebrickable',

@@ -7,11 +7,12 @@
 {% if table_collection | length %}
 <div class="container-fluid">
   <div class="row row-cols-lg-auto g-1 justify-content-center align-items-center pb-2">
+    {% set use_grid = config['MINIFIGURES_GRID_VIEW'] and not use_pagination %}
     <div class="col-12 flex-grow-1">
       <label class="visually-hidden" for="table-search">Search</label>
       <div class="input-group">
         <span class="input-group-text"><i class="ri-search-line"></i><span class="ms-1 d-none d-md-inline"> Search</span></span>
-        <input id="table-search" class="form-control form-control-sm px-1" type="text" placeholder="Figure name, parts count, sets" value="{{ search_query or '' }}">
+        <input id="table-search" {% if use_grid %}data-search-exact="name,parts,quantity,sets"{% endif %} class="form-control form-control-sm px-1" type="text" placeholder="Figure name, parts count, sets" value="{{ search_query or '' }}">
         <button id="table-search-clear" type="button" class="btn btn-light btn-outline-danger border"><i class="ri-eraser-line"></i></button>
       </div>
     </div>
@@ -36,12 +37,24 @@
 
   {% if use_pagination %}
   <!-- PAGINATION MODE -->
+  {% if config['MINIFIGURES_GRID_VIEW'] %}
+  <div class="row" data-table="false" id="table">
+  {% for minifigure in table_collection %}
+    <div class="col-md-6 col-xl-3 d-flex align-items-stretch">
+      {% with item=minifigure, index=loop.index0 %}
+        {% include 'minifigure/grid_card.html' %}
+      {% endwith %}
+    </div>
+  {% endfor %}
+  </div>
+  {% else %}
   <div class="table-responsive-sm">
     <table data-table="false" class="table table-striped align-middle mb-0" id="minifigures">
       {{ table.header(parts=true, quantity=true, missing=true, damaged=true, sets=true, minifigures=false) }}
       {% include 'minifigure/table_body.html' %}
     </table>
   </div>
+  {% endif %}
 
   <!-- Pagination -->
   <div>
@@ -151,6 +164,17 @@
 
   {% else %}
   <!-- ORIGINAL MODE - Single page with client-side search -->
+  {% if config['MINIFIGURES_GRID_VIEW'] %}
+  <div class="row" data-table="true" data-grid="true" id="table">
+  {% for minifigure in table_collection %}
+    <div class="col-md-6 col-xl-3 d-flex align-items-stretch">
+      {% with item=minifigure, index=loop.index0 %}
+        {% include 'minifigure/grid_card.html' %}
+      {% endwith %}
+    </div>
+  {% endfor %}
+  </div>
+  {% else %}
   <div class="table-responsive-sm">
     <table data-table="true" class="table table-striped align-middle {% if not all %}sortable mb-0{% endif %}" id="minifigures">
       {{ table.header(parts=true, quantity=true, missing=true, damaged=true, sets=true, minifigures=false) }}
@@ -176,6 +200,7 @@
       </tbody>
     </table>
   </div>
+  {% endif %}
   {% endif %}
 
 </div>

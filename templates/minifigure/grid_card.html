@@ -1,0 +1,25 @@
+{% import 'macro/badge.html' as badge %}
+{% import 'macro/card.html' as card %}
+
+{# List-page grid card - distinct from minifigure/card.html, which is used
+   by the detail page and nested accordions and expects `using`/`missing`/
+   `damaged` context (sets referencing this minifigure) that a plain list
+   row doesn't have. This one only needs the fields already on the list
+   query (item.fields.total_sets etc.), no extra per-row lookups. #}
+<div class="card mb-3 flex-fill" data-index="{{ index }}"
+  data-name="{{ item.fields.name | lower }}" data-parts="{{ item.fields.number_of_parts }}"
+  data-quantity="{{ item.fields.total_quantity }}" data-sets="{{ item.fields.total_sets }}"
+  {% if not config['HIDE_TABLE_MISSING_PARTS'] %}data-missing="{{ item.fields.total_missing }}"{% endif %}
+  {% if not config['HIDE_TABLE_DAMAGED_PARTS'] %}data-damaged="{{ item.fields.total_damaged }}"{% endif %}
+>
+  {{ card.header(item, item.fields.name, identifier=item.fields.figure, icon='user-line') }}
+  {{ card.image(item, caption=item.fields.name, alt=item.fields.figure, medium=true) }}
+  <div class="card-body border-bottom-0 p-1">
+    {{ badge.parts(item.fields.number_of_parts) }}
+    {{ badge.total_quantity(item.fields.total_quantity) }}
+    {{ badge.total_missing(item.fields.total_missing) }}
+    {{ badge.total_damaged(item.fields.total_damaged) }}
+    {{ badge.total_sets(item.fields.total_sets) }}
+    {{ badge.rebrickable(item) }}
+  </div>
+</div>
