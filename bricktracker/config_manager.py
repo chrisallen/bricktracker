@@ -29,6 +29,7 @@ LIVE_CHANGEABLE_VARS: Final[List[str]] = [
     'BK_HIDE_TABLE_MISSING_PARTS',
     'BK_HIDE_TABLE_CHECKED_PARTS',
     'BK_DISABLE_QUICK_ADD_INDIVIDUAL_PARTS',
+    'BK_DISABLE_AUTO_DOWNLOAD_INSTRUCTIONS',
     'BK_HIDE_WISHES',
     'BK_MINIFIGURES_PAGINATION_SIZE_DESKTOP',
     'BK_MINIFIGURES_PAGINATION_SIZE_MOBILE',
@@ -370,6 +371,7 @@ class ConfigManager:
             'BK_STATISTICS_SHOW_CHARTS': 'Show collection growth charts on statistics page',
             'BK_STATISTICS_DEFAULT_EXPANDED': 'Expand all statistics sections by default',
             'BK_DARK_MODE': 'Enable dark mode theme',
+            'BK_DISABLE_AUTO_DOWNLOAD_INSTRUCTIONS': 'Disable automatically trying to download instructions in the background right after adding a new owned set. On by default.',  # noqa: E501
             'BK_SIDECAR_URL': 'Base URL of the brickset-sidecar container (e.g. http://localhost:3335). Leave empty to disable all sidecar features.',
             'BK_SIDECAR_TIMEOUT': 'Request timeout in seconds for sidecar calls',
             'BK_SIDECAR_DEFAULT_COVER': 'Default cover image source for bulk add: rebrickable, box, or set',

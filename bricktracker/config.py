@@ -22,6 +22,7 @@ CONFIG: Final[list[dict[str, Any]]] = [
     {'n': 'DATABASE_TIMESTAMP_FORMAT', 'd': '%Y-%m-%d-%H-%M-%S'},
     {'n': 'DEBUG', 'c': bool},
     {'n': 'DEFAULT_TABLE_PER_PAGE', 'd': 25, 'c': int},
+    {'n': 'DISABLE_AUTO_DOWNLOAD_INSTRUCTIONS', 'c': bool},
     {'n': 'DISABLE_INDIVIDUAL_MINIFIGURES', 'c': bool},
     {'n': 'DISABLE_INDIVIDUAL_PARTS', 'c': bool},
     {'n': 'DISABLE_QUICK_ADD_INDIVIDUAL_PARTS', 'c': bool},

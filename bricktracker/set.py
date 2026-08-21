@@ -4,9 +4,11 @@ import traceback
 from typing import Any, Self, TYPE_CHECKING
 from uuid import uuid4
 
-from flask import current_app, url_for
+from flask import copy_current_request_context, current_app, url_for
 
+from . import bulk_instructions
 from .exceptions import NotFoundException, DatabaseException, ErrorException
+from .instructions_list import BrickInstructionsList
 from .minifigure_list import BrickMinifigureList
 from .part_list import BrickPartList
 from .rebrickable_set import RebrickableSet
@@ -217,6 +219,8 @@ class BrickSet(RebrickableSet):
                     download=True
                 )
 
+                self._auto_download_instructions(socket)
+
         except Exception as e:
             socket.fail(
                 message='Error while importing set {set}: {error}'.format(
@@ -230,6 +234,54 @@ class BrickSet(RebrickableSet):
             return False
 
         return True
+
+    # Best-effort: try to download instructions in the background right
+    # after a brand new set is added, reusing the exact same single-set
+    # logic the bulk-download feature uses. Never lets an exception
+    # escape - this is a nice-to-have on top of an already-successful
+    # import, not something that should ever turn success into failure.
+    # Does not reuse socket.complete()/socket.fail(): the add page's own
+    # JS listens globally for those events (queue completion, spinners),
+    # and a second unrelated one would confuse that UI. The set detail
+    # page's existing Instructions section naturally reflects the new
+    # file whenever next viewed - no extra UI needed.
+    def _auto_download_instructions(self, socket: 'BrickSocket', /) -> None:
+        try:
+            if current_app.config.get('DISABLE_AUTO_DOWNLOAD_INSTRUCTIONS'):
+                return
+
+            set_number = self.fields.set
+
+            if set_number in BrickInstructionsList().sets:
+                return
+
+            @copy_current_request_context
+            def auto_download() -> None:
+                try:
+                    ok, message = bulk_instructions.download_one(set_number)
+
+                    if ok:
+                        BrickInstructionsList(force=True)
+                        logger.info('Auto-downloaded instructions for set {set}'.format(  # noqa: E501
+                            set=set_number,
+                        ))
+                    else:
+                        logger.info('Auto-download instructions skipped for set {set}: {message}'.format(  # noqa: E501
+                            set=set_number,
+                            message=message,
+                        ))
+                except Exception as e:
+                    logger.warning('Auto-download instructions failed for set {set}: {error}'.format(  # noqa: E501
+                        set=set_number,
+                        error=e,
+                    ))
+
+            socket.socket.start_background_task(auto_download)
+        except Exception as e:
+            logger.warning('Could not start auto-download instructions for set {set}: {error}'.format(  # noqa: E501
+                set=self.fields.set,
+                error=e,
+            ))
 
     # Override the cover with sidecar box art when requested during add.
     # Never raises: a sidecar miss or failure leaves the Rebrickable cover.
