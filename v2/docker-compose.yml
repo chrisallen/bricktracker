@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bricktracker-v2-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=bricktracker
+      - POSTGRES_PASSWORD=bricktracker
+      - POSTGRES_DB=bricktracker_v2
+    volumes:
+      - v2_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+  backend:
+    container_name: bricktracker-v2-backend
+    restart: unless-stopped
+    build: ./backend
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - BK2_DATABASE_URL=postgresql+psycopg://bricktracker:bricktracker@postgres:5432/bricktracker_v2
+      - BK2_SESSION_SECRET=dev-only-secret-change-me
+      - BK2_CORS_ORIGINS=["http://localhost:5173"]
+    depends_on:
+      - postgres
+
+  frontend:
+    container_name: bricktracker-v2-frontend
+    restart: unless-stopped
+    build: ./frontend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE=http://localhost:8000
+    depends_on:
+      - backend
+
+volumes:
+  v2_postgres_data:
