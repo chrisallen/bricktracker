@@ -1,23 +1,69 @@
 .card-img {
+    position: relative;
     background-repeat: no-repeat;
     background-size: cover;
     padding: 12px;
+    overflow: hidden;
+    /* Grid cards: a bigger, more photo-like 4:3 box. Overridden back to
+       auto for the solo/detail view below, which sizes off its own
+       max-height rules instead. */
+    aspect-ratio: 4 / 3;
+}
+
+.card-solo > .card-img {
+    aspect-ratio: auto;
+}
+
+/* A blurred copy of the same cover image, filling the entire box
+   (including the padding above) and sitting behind the real <img>. Using
+   backdrop-filter on the <img> alone only blurred what showed through its
+   own transparent pixels, leaving the sharp cover visible in the padding
+   ring around it - this pseudo-element covers the whole box instead, so
+   the blur is uniform everywhere the real image doesn't opaquely cover. */
+.card-img:not(.carousel)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: inherit;
+    background-repeat: inherit;
+    background-size: cover;
+    background-position: center;
+    filter: blur(8px) contrast(60%);
+    z-index: 0;
 }
 
 .card-img img {
-    max-height: 150px;
+    position: relative;
+    z-index: 1;
     height: 100%;
     width: 100%;
     object-fit:contain;
-    -webkit-backdrop-filter: blur(8px) contrast(60%);
-    backdrop-filter: blur(8px) contrast(60%);
 }
 
 /* When the cover is a carousel, each slide carries its own blurred backdrop
    so every image keeps the same framed, fixed-height look as a single cover. */
 .card-img.carousel .carousel-item {
+    position: relative;
     background-repeat: no-repeat;
     background-size: cover;
+    overflow: hidden;
+}
+
+.card-img.carousel .carousel-item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: inherit;
+    background-repeat: inherit;
+    background-size: cover;
+    background-position: center;
+    filter: blur(8px) contrast(60%);
+    z-index: 0;
+}
+
+.card-img.carousel .carousel-item a {
+    position: relative;
+    z-index: 1;
 }
 
 .card-img img.card-last-img {

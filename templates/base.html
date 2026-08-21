@@ -117,7 +117,7 @@
           </ul>
           {% if g.login.is_enabled() %}
             {% if g.login.is_authenticated() %}
-              <a href="{{ url_for('account.account') }}" class="badge text-bg-success text-decoration-none">Authenticated</a>
+              <a href="{{ url_for('account.account') }}" class="badge text-bg-success text-decoration-none">{{ current_user.fields.username }}</a>
             {% else %}
               <a href="{{ url_for('login.login', next=request.path) }}" class="badge text-bg-secondary text-decoration-none">Read-only</a>
             {% endif %}
