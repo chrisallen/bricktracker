@@ -6,7 +6,7 @@
 {% block title %} - {% if not bulk %}Add a set{% else %}Bulk add sets{% endif %}{% endblock %}
 
 {% block main %}
-<div class="container">
+<div class="container-fluid">
   {% if not bulk and (not config['HIDE_ADD_BULK_SET'] or (not config['HIDE_INDIVIDUAL_PARTS'] and not config['DISABLE_INDIVIDUAL_PARTS'])) %}
   <div class="row g-3 mb-3">
     {% if not config['HIDE_ADD_BULK_SET'] %}

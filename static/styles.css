@@ -1,6 +1,7 @@
 .card-img {
     background-repeat: no-repeat;
     background-size: cover;
+    padding: 12px;
 }
 
 .card-img img {
