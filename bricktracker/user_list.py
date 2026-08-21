@@ -18,6 +18,19 @@ class BrickUserList(BrickRecordList[BrickUser]):
 
         return self
 
+    # Every user with a Rebrickable account connected - used by the
+    # cron-triggered "sync all users" task, which has no single logged-in
+    # user to scope to.
+    def with_rebrickable_token(self, /) -> Self:
+        for record in self.select(
+            override_query='user/list_with_rebrickable_token',
+        ):
+            user = BrickUser()
+            user.ingest(record)
+            self.records.append(user)
+
+        return self
+
     # How many accounts exist - used on every request (before_request) to
     # decide whether to show the first-run setup wizard instead of the
     # normal login page. failsafe=True + a broad catch: on a database that

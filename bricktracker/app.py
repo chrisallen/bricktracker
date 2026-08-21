@@ -35,6 +35,7 @@ from bricktracker.views.admin.set import admin_set_page
 from bricktracker.views.admin.status import admin_status_page
 from bricktracker.views.admin.storage import admin_storage_page
 from bricktracker.views.admin.tag import admin_tag_page
+from bricktracker.views.admin.tasks import admin_tasks_page
 from bricktracker.views.admin.theme import admin_theme_page
 from bricktracker.views.data import data_page
 from bricktracker.views.error import error_404
@@ -233,6 +234,7 @@ def setup_app(app: Flask) -> None:
     app.register_blueprint(admin_status_page)
     app.register_blueprint(admin_storage_page)
     app.register_blueprint(admin_tag_page)
+    app.register_blueprint(admin_tasks_page)
     app.register_blueprint(admin_theme_page)
     app.register_blueprint(admin_user_page)
 

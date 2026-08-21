@@ -103,6 +103,12 @@ CONFIG: Final[list[dict[str, Any]]] = [
     {'n': 'SOCKET_NAMESPACE', 'd': 'bricksocket'},
     {'n': 'SOCKET_PATH', 'd': '/bricksocket/'},
     {'n': 'STORAGE_DEFAULT_ORDER', 'd': '"bricktracker_metadata_storages"."name" ASC'},  # noqa: E501
+    # Bearer token required on the cron-friendly /admin/tasks/* HTTP
+    # triggers (bulk instructions, Rebrickable sync). Checked independently
+    # of BK_AUTHENTICATION_PASSWORD/BK_AUTHENTICATION_KEY, which
+    # .env.sample already documents as not fully protecting socket-triggered
+    # actions. Empty means the endpoints are unreachable (every request 401s).
+    {'n': 'TASK_TRIGGER_TOKEN', 'd': ''},
     {'n': 'THEMES_FILE_URL', 'd': 'https://cdn.rebrickable.com/media/downloads/themes.csv.gz'},  # noqa: E501
     {'n': 'THEMES_PATH', 'd': 'data/themes.csv'},
     {'n': 'TIMEZONE', 'd': 'Etc/UTC'},

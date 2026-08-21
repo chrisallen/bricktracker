@@ -7,15 +7,12 @@ from flask_socketio import SocketIO
 
 from . import bulk_instructions
 from . import rebrickable_sync
-from .configuration_list import BrickConfigurationList
-from .exceptions import ErrorException
 from .instructions import BrickInstructions
 from .instructions_list import BrickInstructionsList
-from .peeron_instructions import PeeronInstructions, PeeronPage, get_peeron_download_delay
+from .peeron_instructions import PeeronInstructions, PeeronPage
 from .peeron_pdf import PeeronPDF
 from .set import BrickSet
 from .socket_decorator import authenticated_socket, rebrickable_socket
-from .sql import BrickSQL
 from .sql import close as sql_close
 from .telemetry import BrickTelemetry
 
@@ -234,48 +231,19 @@ class BrickSocket(object):
         @self.socket.on(MESSAGES['BULK_DOWNLOAD_INSTRUCTIONS'], namespace=self.namespace)  # noqa: E501
         @authenticated_socket(self)
         def bulk_download_instructions(data: dict[str, Any], /) -> None:
-            queue = bulk_instructions.build_queue()
-
             self.progress_count = 0
-            self.update_total(len(queue))
 
-            if not queue:
+            result = bulk_instructions.run_batch(
+                on_progress=lambda message: self.auto_progress(message=message),  # noqa: E501
+                on_total=self.update_total,
+            )
+
+            succeeded = result['succeeded']
+            failed = result['failed']
+
+            if not succeeded and not failed:
                 self.complete(message='No owned sets are missing instructions.')  # noqa: E501
                 return
-
-            succeeded: list[str] = []
-            failed: list[tuple[str, str]] = []
-            consecutive_failures = 0
-            stopped_early = False
-
-            for set_number in queue:
-                self.auto_progress(message='Downloading instructions for {set}'.format(  # noqa: E501
-                    set=set_number,
-                ))
-
-                ok, message = bulk_instructions.download_one(set_number)
-
-                if ok:
-                    succeeded.append(set_number)
-                    consecutive_failures = 0
-                else:
-                    failed.append((set_number, message))
-                    consecutive_failures += 1
-
-                    if (
-                        bulk_instructions.is_blocking_signal(message)
-                        or consecutive_failures >= bulk_instructions.CONSECUTIVE_FAILURE_LIMIT  # noqa: E501
-                    ):
-                        stopped_early = True
-                        break
-
-                # Only sleep after doing real network work, matching how
-                # VALUE_ALL_SETS only sleeps on a real fetch rather than a
-                # cache hit - the last item doesn't need a trailing delay.
-                if set_number != queue[-1]:
-                    self.socket.sleep(get_peeron_download_delay() / 1000.0)
-
-            BrickInstructionsList(force=True)
 
             summary = '{succeeded} downloaded, {failed} failed (of {total} attempted).'.format(  # noqa: E501
                 succeeded=len(succeeded),
@@ -285,11 +253,13 @@ class BrickSocket(object):
 
             if failed:
                 summary += '<ul class="mb-0 mt-1">' + ''.join(
-                    '<li>{set}: {message}</li>'.format(set=s, message=m)
-                    for s, m in failed
+                    '<li>{set}: {message}</li>'.format(
+                        set=f['set'], message=f['error'],
+                    )
+                    for f in failed
                 ) + '</ul>'
 
-            if stopped_early:
+            if result['stopped_early']:
                 self.fail(message='Stopped early, possible blocking detected. {summary}'.format(  # noqa: E501
                     summary=summary,
                 ))
@@ -300,123 +270,26 @@ class BrickSocket(object):
         @authenticated_socket(self)
         def sync_rebrickable(data: dict[str, Any], /) -> None:
             user = current_user
-            owner_id = user.fields.owner_id
+
+            self.progress_count = 0
 
             try:
-                BrickConfigurationList.error_unless_is_set('REBRICKABLE_API_KEY')  # noqa: E501
-
-                if not owner_id:
-                    raise ErrorException('Your account is not linked to an Owner tag')  # noqa: E501
-
-                if not user.fields.rebrickable_user_token:
-                    raise ErrorException('Rebrickable account not connected')
-
-                if (
-                    not user.fields.rebrickable_owned_set_list_id
-                    and not user.fields.rebrickable_wishlist_list_id
-                ):
-                    raise ErrorException('No Rebrickable Set List configured')  # noqa: E501
+                result = rebrickable_sync.run_sync_for_user(
+                    user,
+                    on_progress=lambda message: self.auto_progress(
+                        message=message,
+                    ),
+                    on_total=self.update_total,
+                )
             except Exception as e:
                 self.fail(message='{error}. Connect your Rebrickable account on the My Account page first.'.format(  # noqa: E501
                     error=e,
                 ))
                 return
 
-            user_token = user.fields.rebrickable_user_token
-
-            try:
-                rows = BrickSQL().fetchall(
-                    'rebrickable_sync/owned_set_numbers_by_owner',
-                    owner_id=owner_id,
-                )
-                owned_sets = sorted({row['set'] for row in rows})
-            except Exception:
-                owned_sets = []
-
-            try:
-                rows = BrickSQL().fetchall(
-                    'rebrickable_sync/wishlist_set_numbers_by_owner',
-                    owner_id=owner_id,
-                )
-                wishlist_sets = sorted({row['set'] for row in rows})
-            except Exception:
-                wishlist_sets = []
-
-            # (kind, list_id, local set numbers to make sure are present) -
-            # a kind is skipped entirely if this user hasn't configured a
-            # list id for it, rather than failing the whole sync.
-            targets = [
-                (
-                    'owned_set',
-                    user.fields.rebrickable_owned_set_list_id,
-                    owned_sets,
-                ),
-                (
-                    'wishlist',
-                    user.fields.rebrickable_wishlist_list_id,
-                    wishlist_sets,
-                ),
-            ]
-            targets = [
-                (kind, list_id, sets)
-                for kind, list_id, sets in targets
-                if list_id
-            ]
-
-            self.progress_count = 0
-            self.update_total(sum(len(sets) for _, _, sets in targets))
-
-            added = {'owned_set': 0, 'wishlist': 0}
-            already_present = {'owned_set': 0, 'wishlist': 0}
-            failed: list[Tuple[str, str, str]] = []
-
-            for kind, list_id, local_sets in targets:
-                # Always verify live Rebrickable-side state before writing -
-                # the user may have edited the list manually since the last
-                # sync, so locally-cached sync state is never trusted alone.
-                try:
-                    live_sets = rebrickable_sync.get_set_list_sets(
-                        user_token, list_id,
-                    )
-                except Exception as e:
-                    for set_number in local_sets:
-                        failed.append((kind, set_number, str(e)))
-                        rebrickable_sync.record_sync_state(
-                            user.fields.id, kind, set_number, error=str(e),
-                        )
-                    continue
-
-                for set_number in local_sets:
-                    self.auto_progress(message='Syncing {set} ({kind})'.format(  # noqa: E501
-                        set=set_number,
-                        kind=kind,
-                    ))
-
-                    if set_number in live_sets:
-                        already_present[kind] += 1
-                        rebrickable_sync.record_sync_state(
-                            user.fields.id, kind, set_number,
-                        )
-                        continue
-
-                    try:
-                        rebrickable_sync.add_set_to_list(
-                            user_token, list_id, set_number,
-                        )
-                        added[kind] += 1
-                        rebrickable_sync.record_sync_state(
-                            user.fields.id, kind, set_number,
-                        )
-                    except Exception as e:
-                        failed.append((kind, set_number, str(e)))
-                        rebrickable_sync.record_sync_state(
-                            user.fields.id, kind, set_number, error=str(e),
-                        )
-
-                    # A courtesy delay between writes, matching the rebrick
-                    # library's own internal pacing - no per-request delay
-                    # config exists for this app-to-Rebrickable direction.
-                    self.socket.sleep(1.1)
+            added = result['added']
+            already_present = result['already_present']
+            failed = result['failed']
 
             summary = (
                 'Owned sets: {owned_added} added, {owned_present} already present. '  # noqa: E501
@@ -432,9 +305,9 @@ class BrickSocket(object):
                 summary += ' {count} failed:'.format(count=len(failed))
                 summary += '<ul class="mb-0 mt-1">' + ''.join(
                     '<li>{kind} {set}: {error}</li>'.format(
-                        kind=k, set=s, error=e,
+                        kind=f['kind'], set=f['set'], error=f['error'],
                     )
-                    for k, s, e in failed
+                    for f in failed
                 ) + '</ul>'
 
             self.complete(message=summary)
