@@ -45,6 +45,7 @@ LIVE_CHANGEABLE_VARS: Final[List[str]] = [
     'BK_SETS_PAGINATION_SIZE_MOBILE',
     'BK_SETS_CONSOLIDATION',
     'BK_MINIFIGURES_GRID_VIEW',
+    'BK_WISHES_GRID_VIEW',
     'BK_RANDOM',
     'BK_REBRICKABLE_LINKS',
     'BK_SHOW_GRID_FILTERS',
@@ -365,6 +366,7 @@ class ConfigManager:
             'BK_HIDE_WISHES': 'Hide the "Wishes" menu entry',
             'BK_SETS_CONSOLIDATION': 'Enable set consolidation/grouping functionality',
             'BK_MINIFIGURES_GRID_VIEW': 'Show minifigures as a card grid instead of a table',  # noqa: E501
+            'BK_WISHES_GRID_VIEW': 'Show the wishlist as a card grid instead of a table',  # noqa: E501
             'BK_SHOW_GRID_FILTERS': 'Show filter options on grids by default',
             'BK_SHOW_GRID_SORT': 'Show sort options on grids by default',
             'BK_SKIP_SPARE_PARTS': 'Skip importing spare parts when downloading sets from Rebrickable',
