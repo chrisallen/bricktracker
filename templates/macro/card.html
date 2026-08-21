@@ -32,14 +32,14 @@
        image opening as its own single-image lightbox. #}
     <div id="{{ carousel_id }}" class="card-img border-bottom carousel slide carousel-dark bt-gallery">
       <div class="carousel-inner">
-        <div class="carousel-item active" style="background-image: url({{ image_url }})">
+        <div class="carousel-item active">
           <a {% if caption %}data-caption="{{ caption }} (1/{{ extra_count + 1 }})"{% endif %} href="{{ image_url }}" target="_blank">
             <img src="{{ image_url }}" {% if alt %}alt="{{ alt }}"{% endif %} loading="lazy">
           </a>
         </div>
         {% for i in range(extra_count) %}
           {% set extra_url = sidecar.additional_image_url(item.fields.set, i) %}
-          <div class="carousel-item" style="background-image: url({{ extra_url }})">
+          <div class="carousel-item">
             <a {% if caption %}data-caption="{{ caption }} ({{ loop.index + 1 }}/{{ extra_count + 1 }})"{% endif %} href="{{ extra_url }}" target="_blank">
               <img src="{{ extra_url }}" {% if alt %}alt="{{ alt }} image {{ loop.index + 1 }}"{% endif %} loading="lazy">
             </a>
@@ -56,7 +56,7 @@
       </button>
     </div>
   {% else %}
-    <div class="card-img border-bottom" style="background-image: url({{ image_url }})">
+    <div class="card-img border-bottom">
       <a {% if solo %}data-lightbox {% if caption %}data-caption="{{ caption }}"{% endif %} href="{{ image_url }}" target="_blank"{% else %}href="{{ item.url() }}"{% endif %}>
         <img {% if solo and medium %}class="card-medium-img"{% endif %}{% if last %}class="card-last-img"{% endif %} src="{{ image_url }}" {% if alt %}alt="{{ alt }}"{% endif %} loading="lazy">
       </a>
