@@ -90,8 +90,22 @@
             </div>
           </form>
           <p class="text-muted">
-            Find these ids in the URL of each list on rebrickable.com.
+            Find these ids in the URL of each list on rebrickable.com
+            (<code>rebrickable.com/users/&lt;you&gt;/setlists/&lt;id&gt;/</code>).
           </p>
+          <div class="alert alert-warning" role="alert">
+            <i class="ri-error-warning-line"></i> Only <strong>Set Lists</strong>
+            work here, not <strong>Custom Lists</strong> - Rebrickable
+            treats these as two separate features (different URLs:
+            <code>/setlists/&lt;id&gt;/</code> vs <code>/lists/&lt;id&gt;/</code>),
+            and Custom Lists (what Rebrickable's own Wishlist feature uses)
+            aren't exposed by their public API at all, confirmed directly.
+            If your wishlist is currently a Custom List, create a plain
+            <strong>Set List</strong> named "Wishlist" instead (via
+            Rebrickable's Set Lists feature, not Custom Lists) and use
+            that one here - you'll lose Custom Lists' sharing/"Build this
+            List" features for it, but it becomes syncable.
+          </div>
 
           <h6>Sync</h6>
           <div id="rebrickable-sync-fail" class="alert alert-danger d-none" role="alert"></div>
