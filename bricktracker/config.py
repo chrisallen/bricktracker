@@ -28,6 +28,11 @@ CONFIG: Final[list[dict[str, Any]]] = [
     {'n': 'DISABLE_QUICK_ADD_INDIVIDUAL_PARTS', 'c': bool},
     {'n': 'HIDE_QUICK_ADD_INDIVIDUAL_PARTS', 'c': bool},
     {'n': 'DOMAIN_NAME', 'e': 'DOMAIN_NAME', 'd': ''},
+    # Live exchange rates, used only as a fallback for BK_SIDECAR_MSRP_RATE
+    # (generalizes that existing manual-rate mechanism) when it is empty -
+    # a manually configured rate always wins. Free, no API key needed.
+    {'n': 'EXCHANGE_RATES_FILE_URL', 'd': 'https://api.frankfurter.dev/v1/latest?base=USD'},  # noqa: E501
+    {'n': 'EXCHANGE_RATES_PATH', 'd': 'data/exchange_rates.json'},
     {'n': 'FILE_DATETIME_FORMAT', 'd': '%d/%m/%Y, %H:%M:%S'},
     {'n': 'HOST', 'd': '0.0.0.0'},
     {'n': 'INDEPENDENT_ACCORDIONS', 'c': bool},

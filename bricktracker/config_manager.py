@@ -92,6 +92,8 @@ LIVE_CHANGEABLE_VARS: Final[List[str]] = [
     'BK_RETIRED_SETS_PATH',
     'BK_THEMES_FILE_URL',
     'BK_THEMES_PATH',
+    'BK_EXCHANGE_RATES_FILE_URL',
+    'BK_EXCHANGE_RATES_PATH',
     # Sidecar integration (everything but the URL is live-changeable; the URL
     # itself requires a restart, see RESTART_REQUIRED_VARS)
     'BK_SIDECAR_TIMEOUT',

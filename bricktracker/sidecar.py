@@ -441,17 +441,36 @@ class BrickSidecar(object):
         return rates
 
     # Rate for one currency (ISO code or symbol), or 0 when it has none.
+    # When no manual BK_SIDECAR_MSRP_RATE is configured at all, falls back
+    # to a live fetched rate (bricktracker/exchange_rates.py) - but only
+    # when both currencies resolve to exactly one ISO code each. A bare
+    # "$" could mean USD, CAD, AUD, ...; guessing wrong would silently
+    # show an incorrect converted price, so an ambiguous symbol is treated
+    # the same as "no rate available" rather than guessed at.
     @staticmethod
     def msrp_rate_for(currency: Any, /) -> float:
         rates = BrickSidecar.msrp_rates()
-        if not rates:
+
+        if rates:
+            for code in BrickSidecar.currency_codes(currency):
+                if code in rates:
+                    return rates[code]
+
             return 0.0
 
-        for code in BrickSidecar.currency_codes(currency):
-            if code in rates:
-                return rates[code]
+        from . import exchange_rates
 
-        return 0.0
+        source_codes = BrickSidecar.currency_codes(currency)
+        target_codes = BrickSidecar.currency_codes(
+            BrickSidecar.purchase_currency(),
+        )
+
+        if len(source_codes) != 1 or len(target_codes) != 1:
+            return 0.0
+
+        return exchange_rates.get_rate(
+            next(iter(source_codes)), next(iter(target_codes)),
+        ) or 0.0
 
     # The ISO code(s) a currency value can represent. An ISO code maps to itself;
     # a known symbol maps to its candidate set (see CURRENCY_SYMBOLS); anything

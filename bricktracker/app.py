@@ -23,6 +23,7 @@ from bricktracker.views.add import add_page
 from bricktracker.views.admin.admin import admin_page
 from bricktracker.views.admin.custom_field import admin_custom_field_page
 from bricktracker.views.admin.database import admin_database_page
+from bricktracker.views.admin.exchange_rates import admin_exchange_rates_page
 from bricktracker.views.admin.export import admin_export_page
 from bricktracker.views.admin.image import admin_image_page
 from bricktracker.views.admin.instructions import admin_instructions_page
@@ -223,6 +224,7 @@ def setup_app(app: Flask) -> None:
     app.register_blueprint(admin_page)
     app.register_blueprint(admin_custom_field_page)
     app.register_blueprint(admin_database_page)
+    app.register_blueprint(admin_exchange_rates_page)
     app.register_blueprint(admin_export_page)
     app.register_blueprint(admin_image_page)
     app.register_blueprint(admin_instructions_page)

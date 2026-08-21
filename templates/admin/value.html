@@ -69,5 +69,23 @@
       );
     });
   </script>
+
+  <h5 class="border-bottom">Exchange rates</h5>
+  <p>
+    Live exchange rates, used as a fallback for the MSRP -> purchase currency
+    conversion above when <code>BK_SIDECAR_MSRP_RATE</code> is left empty. A
+    manually configured rate always takes priority over these.
+  </p>
+  <p>
+    {% if exchange_rates_status.available %}
+      <span class="badge rounded-pill text-bg-info fw-normal"><i class="ri-exchange-line"></i> {{ exchange_rates_status.currency_count }} currencies</span>
+      <span class="badge rounded-pill text-bg-light border fw-normal"><i class="ri-calendar-line"></i> {{ exchange_rates_fetched_at }}</span>
+    {% else %}
+      <span class="badge rounded-pill text-bg-warning fw-normal"><i class="ri-error-warning-line"></i> Not fetched yet</span>
+    {% endif %}
+  </p>
+  <p>
+    <a href="{{ url_for('admin_exchange_rates.update') }}" class="btn btn-primary" role="button"><i class="ri-refresh-line"></i> Refresh exchange rates</a>
+  </p>
 {{ accordion.footer() }}
 {% endif %}

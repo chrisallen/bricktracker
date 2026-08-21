@@ -9,6 +9,7 @@ from ...config_manager import ConfigManager
 from ...config import CONFIG
 from ..auth import require_admin
 from ..exceptions import exception_handler
+from ... import exchange_rates
 from ... import health_check
 from ...instructions_list import BrickInstructionsList
 from ... import rebrickable_catalog
@@ -252,6 +253,10 @@ def admin() -> str:
     )
 
     health_checks = health_check.run_checks()
+    exchange_rates_status = exchange_rates.status()
+    exchange_rates_fetched_at = rebrickable_catalog.human_time(
+        exchange_rates_status['fetched_at'],
+    )
 
     catalog_status = rebrickable_catalog.status()
     catalog_row_count = catalog_status['row_count']
@@ -285,6 +290,8 @@ def admin() -> str:
         catalog_last_updated=catalog_last_updated,
         catalog_size=catalog_size,
         health_checks=health_checks,
+        exchange_rates_status=exchange_rates_status,
+        exchange_rates_fetched_at=exchange_rates_fetched_at,
         users=BrickUserList().all(),
         user_error=request.args.get('user_error'),
         env_values=env_values,

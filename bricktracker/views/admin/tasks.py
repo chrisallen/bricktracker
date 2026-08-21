@@ -15,6 +15,7 @@ from werkzeug.exceptions import Unauthorized
 from werkzeug.wrappers.response import Response
 
 from ... import bulk_instructions
+from ... import exchange_rates
 from ... import rebrickable_sync
 from ... import task_status
 from ...rebrickable_catalog import download_and_import
@@ -191,3 +192,20 @@ def trigger_optimize_database() -> Response | FlaskResponse:
 @require_task_token
 def optimize_database_status() -> FlaskResponse:
     return jsonify(task_status.get('optimize_database'))
+
+
+def _refresh_exchange_rates_work() -> dict:
+    exchange_rates.refresh()
+    return {'done': True}
+
+
+@admin_tasks_page.route('/refresh-exchange-rates', methods=['GET'])
+@require_task_token
+def trigger_refresh_exchange_rates() -> Response | FlaskResponse:
+    return _dispatch('refresh_exchange_rates', _refresh_exchange_rates_work)
+
+
+@admin_tasks_page.route('/refresh-exchange-rates/status', methods=['GET'])
+@require_task_token
+def refresh_exchange_rates_status() -> FlaskResponse:
+    return jsonify(task_status.get('refresh_exchange_rates'))
