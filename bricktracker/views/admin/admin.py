@@ -9,6 +9,7 @@ from ...config_manager import ConfigManager
 from ...config import CONFIG
 from ..auth import require_admin
 from ..exceptions import exception_handler
+from ... import health_check
 from ...instructions_list import BrickInstructionsList
 from ... import rebrickable_catalog
 from ...rebrickable_image import RebrickableImage
@@ -183,6 +184,7 @@ def admin() -> str:
     )
 
     open_catalog = request.args.get('open_catalog', None)
+    open_health = request.args.get('open_health', None)
     open_user = request.args.get('open_user', None)
     open_image = request.args.get('open_image', None)
     open_instructions = request.args.get('open_instructions', None)
@@ -220,6 +222,7 @@ def admin() -> str:
 
     # Apply configurable default expansion logic
     open_catalog = should_expand('catalog', open_catalog)
+    open_health = should_expand('health', open_health)
     open_user = should_expand('user', open_user)
     open_database = should_expand('database', request.args.get('open_database', None))
     open_image = should_expand('image', open_image)
@@ -247,6 +250,8 @@ def admin() -> str:
         open_storage or
         open_tag
     )
+
+    health_checks = health_check.run_checks()
 
     catalog_status = rebrickable_catalog.status()
     catalog_row_count = catalog_status['row_count']
@@ -279,6 +284,7 @@ def admin() -> str:
         catalog_row_count=catalog_row_count,
         catalog_last_updated=catalog_last_updated,
         catalog_size=catalog_size,
+        health_checks=health_checks,
         users=BrickUserList().all(),
         user_error=request.args.get('user_error'),
         env_values=env_values,
@@ -305,6 +311,7 @@ def admin() -> str:
         nil_part_name=nil_part_name,
         nil_part_url=nil_part_url,
         open_catalog=open_catalog,
+        open_health=open_health,
         open_user=open_user,
         open_database=open_database,
         open_image=open_image,

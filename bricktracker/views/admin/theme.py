@@ -4,6 +4,8 @@ from werkzeug.wrappers.response import Response
 
 from ..auth import require_admin
 from ..exceptions import exception_handler
+from ... import task_status
+from ...exceptions import ErrorException
 from ...theme_list import BrickThemeList
 
 admin_theme_page = Blueprint(
@@ -24,14 +26,23 @@ def refresh() -> Response:
     return redirect(url_for('admin.admin', open_theme=True))
 
 
-# Update the themes file
+# Update the themes file. Shares the 'refresh_themes' task_status lock
+# with the cron-triggered /admin/tasks/refresh-themes endpoint, so a
+# manual click and a scheduled run can never overlap.
 @admin_theme_page.route('/update', methods=['GET'])
 @login_required
 @require_admin
 @exception_handler(__file__)
 def update() -> Response:
-    BrickThemeList().update()
+    if not task_status.start('refresh_themes'):
+        raise ErrorException('A themes refresh is already running (likely triggered by a scheduled task) - try again shortly')  # noqa: E501
 
-    BrickThemeList(force=True)
+    try:
+        BrickThemeList().update()
+        BrickThemeList(force=True)
+        task_status.finish('refresh_themes')
+    except Exception as e:
+        task_status.finish('refresh_themes', error=str(e))
+        raise
 
     return redirect(url_for('admin.admin', open_theme=True))

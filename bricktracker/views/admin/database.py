@@ -17,6 +17,8 @@ from werkzeug.wrappers.response import Response
 
 from ..auth import require_admin
 from ..exceptions import exception_handler
+from ... import task_status
+from ...exceptions import ErrorException
 from ...reload import reload
 from ...sql_integrity import BrickIntegrityCheck
 from ...telemetry import BrickTelemetry
@@ -243,6 +245,9 @@ def integrity_cleanup() -> Response:
     return redirect(url_for('admin.admin', cleanup_success=total))
 
 
+# Shares the 'optimize_database' task_status lock with the cron-triggered
+# /admin/tasks/optimize-database endpoint, so a manual click and a
+# scheduled run can never overlap.
 @admin_database_page.route('/optimize', methods=['POST'])
 @login_required
 @require_admin
@@ -252,8 +257,17 @@ def integrity_cleanup() -> Response:
     error_name='database_error'
 )
 def optimize() -> Response:
-    integrity = BrickIntegrityCheck()
-    integrity.optimize_database()
+    if not task_status.start('optimize_database'):
+        raise ErrorException('A database optimization is already running (likely triggered by a scheduled task) - try again shortly')  # noqa: E501
+
+    try:
+        integrity = BrickIntegrityCheck()
+        integrity.optimize_database()
+        task_status.finish('optimize_database')
+    except Exception as e:
+        task_status.finish('optimize_database', error=str(e))
+        raise
+
     logger.info('Database optimization complete')
 
     return redirect(url_for('admin.admin', optimize_success=1))

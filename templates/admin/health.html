@@ -1,0 +1,33 @@
+{% import 'macro/accordion.html' as accordion %}
+
+{% set health_error_count = health_checks | selectattr('status', 'equalto', 'error') | list | length %}
+{% set health_warning_count = health_checks | selectattr('status', 'equalto', 'warning') | list | length %}
+
+{{ accordion.header('Health', 'health', 'admin', expanded=open_health, icon='pulse-line') }}
+<p>
+  {% if health_error_count %}
+    <span class="badge rounded-pill text-bg-danger fw-normal"><i class="ri-error-warning-line"></i> {{ health_error_count }} issue{{ 's' if health_error_count != 1 else '' }}</span>
+  {% endif %}
+  {% if health_warning_count %}
+    <span class="badge rounded-pill text-bg-warning fw-normal"><i class="ri-alert-line"></i> {{ health_warning_count }} warning{{ 's' if health_warning_count != 1 else '' }}</span>
+  {% endif %}
+  {% if not health_error_count and not health_warning_count %}
+    <span class="badge rounded-pill text-bg-success fw-normal"><i class="ri-checkbox-circle-line"></i> All checks passed</span>
+  {% endif %}
+</p>
+<div class="d-flex justify-content-start">
+  <ul class="list-group">
+    {% for check in health_checks %}
+    <li class="list-group-item d-flex justify-content-between align-items-start">
+      <span>
+        {% if check.status == 'error' %}<i class="ri-close-circle-line text-danger"></i>
+        {% elif check.status == 'warning' %}<i class="ri-alert-line text-warning"></i>
+        {% else %}<i class="ri-checkbox-circle-line text-success"></i>{% endif %}
+        {{ check.name }}
+      </span>
+      <span class="text-muted text-end ms-2">{{ check.message }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{{ accordion.footer() }}
