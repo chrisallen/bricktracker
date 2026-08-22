@@ -20,6 +20,8 @@ services:
       - ./backend:/app
     ports:
       - "8000:8000"
+    env_file:
+      - ./backend/.env
     environment:
       - BK2_DATABASE_URL=postgresql+psycopg://bricktracker:bricktracker@postgres:5432/bricktracker_v2
       - BK2_SESSION_SECRET=dev-only-secret-change-me

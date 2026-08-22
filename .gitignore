@@ -47,3 +47,4 @@ data/
 
 # Hidden folders
 .?*
+!.env.sample

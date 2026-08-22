@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from .api import auth
+from .api import auth, sync
 from .config import settings
 
 app = FastAPI(title='BrickTracker v2')
@@ -17,6 +17,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(sync.router)
 
 
 @app.get('/health')

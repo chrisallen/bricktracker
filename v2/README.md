@@ -17,6 +17,7 @@ Everything runs via Docker Compose - no local venv or `node_modules`
 assumed as the source of truth, matching v1's own dev convention.
 
 ```
+cp v2/backend/.env.sample v2/backend/.env   # fill in BK2_BRICKSET_API_KEY
 docker compose -f v2/docker-compose.yml up --build
 ```
 

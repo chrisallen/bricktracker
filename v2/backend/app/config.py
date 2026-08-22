@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     database_url: str = 'postgresql+psycopg://bricktracker:bricktracker@postgres:5432/bricktracker_v2'
     session_secret: str = 'change-me'
     cors_origins: list[str] = ['http://localhost:5173']
+    brickset_api_key: str = ''
 
 
 settings = Settings()
